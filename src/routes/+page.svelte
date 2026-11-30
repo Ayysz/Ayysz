@@ -4,7 +4,7 @@
   import { gsap } from "gsap";
   import { BOARD_DATA } from "$lib/data/portfolio.js";
   import { initPageTransition } from "$lib/modules/pageTransition.js";
-  import { setClockMode } from "$lib/stores/clockMode.svelte.js";
+  import { clockState, setClockMode, setTheme } from "$lib/stores/clockMode.svelte.js";
   import HoverPreview from "$lib/components/HoverPreview.svelte";
   import DetailGallery from "$lib/components/DetailGallery.svelte";
   import ErrorScreen from "$lib/components/ErrorScreen.svelte";
@@ -124,6 +124,18 @@
     window.scrollTo({ top: 0 });
   }
 
+  function toggleTheme() {
+    setTheme(clockState.theme === "dark" ? "light" : "dark");
+  }
+
+  function handleDownloadCv() {
+    if (profile.cvUrl) {
+      window.open(profile.cvUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+    window.print();
+  }
+
   onMount(() => {
     setClockMode("clock");
 
@@ -214,9 +226,9 @@
         >
       {:else}
         <svg viewBox="0 0 92 92" fill="none">
-          <rect width="92" height="92" rx="46" fill="#f6f6f6"/>
-          <circle cx="46" cy="36" r="14" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
-          <path d="M24 76 C27 60, 65 60, 68 76" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+          <rect width="92" height="92" rx="46" fill="var(--pill-bg)"/>
+          <circle cx="46" cy="36" r="14" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
+          <path d="M24 76 C27 60, 65 60, 68 76" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/>
         </svg>
       {/if}
     </div>
@@ -224,7 +236,35 @@
     <div class="cv-identity">
       <h1 class="cv-name">{profile.name}</h1>
       <p class="cv-subtitle">{profile.role}</p>
-      <a class="cv-pill" href="#contact">{profile.domain}</a>
+      <div class="cv-header__pills">
+        <a class="cv-pill" href="#contact">{profile.domain}</a>
+        <button type="button" class="cv-pill cv-pill--action" data-download-cv onclick={handleDownloadCv}>
+          <span>Download CV</span>
+          <span aria-hidden="true">↓</span>
+        </button>
+        <button
+          type="button"
+          class="cv-pill cv-pill--action"
+          data-theme-toggle
+          aria-pressed={clockState.theme === "dark"}
+          aria-label="Toggle dark mode"
+          onclick={toggleTheme}
+        >
+          <span class="theme-icon" aria-hidden="true">
+            {#if clockState.theme === "dark"}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+              </svg>
+            {:else}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+              </svg>
+            {/if}
+          </span>
+          <span>{clockState.theme === "dark" ? "Light" : "Dark"}</span>
+        </button>
+      </div>
     </div>
   </header>
 

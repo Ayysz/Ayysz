@@ -1,28 +1,66 @@
 /* ============================================================
-   CLEAN READCV DESIGN TOKENS (Pure White + Subtle Dot-Clock Bg)
+   CLEAN READCV DESIGN TOKENS (Light + Re-tuned Dark Mode)
    ============================================================ */
 :root {
   --font-sans:   "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono:   "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
 
-  --bg:          #ffffff;
-  --surface:     #ffffff;
-  --pill-bg:     #f6f6f6;
-  --border:      #e5e5e5;
-  --border-soft: #f0f0f0;
+  --bg:            #ffffff;
+  --surface:       #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.94);
+  --media-bg:      #fafafa;
+  --pill-bg:       #f6f6f6;
+  --pill-hover:    #ececec;
+  --border:        #e5e5e5;
+  --border-soft:   #f0f0f0;
 
-  --ink:         #111111;
-  --ink-body:    #555555;
-  --ink-muted:   #6d6d6d;
-  --focus:       #111111;
+  --ink:           #111111;
+  --ink-body:      #555555;
+  --ink-muted:     #6d6d6d;
+  --focus:         #111111;
 
-  --col-max:     600px;
-  --col-left:    104px;
-  --radius-sm:   8px;
-  --radius-pill: 999px;
+  --btn-bg:        #111111;
+  --btn-ink:       #ffffff;
+  --selection-bg:  rgba(17, 17, 17, 0.08);
+  --shadow-float:  rgba(17, 17, 17, 0.16);
+  --err-mark-bg:   rgba(17, 17, 17, 0.07);
+  --err500-bg:     rgba(180, 35, 24, 0.09);
+  --err500-ink:    #912018;
+  --err500-accent: #b42318;
 
-  --dur-fast:    0.16s;
-  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+  --col-max:       600px;
+  --col-left:      104px;
+  --radius-sm:     8px;
+  --radius-pill:   999px;
+
+  --dur-fast:      0.16s;
+  --dur-theme:     0.48s;
+  --ease-out:      cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] {
+  --bg:            #0e1014;
+  --surface:       #15181e;
+  --surface-glass: rgba(21, 24, 30, 0.92);
+  --media-bg:      #14171d;
+  --pill-bg:       #1b1f27;
+  --pill-hover:    #242934;
+  --border:        #262b35;
+  --border-soft:   #1e232c;
+
+  --ink:           #eceef2;
+  --ink-body:      #a4abb8;
+  --ink-muted:     #828a99;
+  --focus:         #eceef2;
+
+  --btn-bg:        #eceef2;
+  --btn-ink:       #0e1014;
+  --selection-bg:  rgba(236, 238, 242, 0.14);
+  --shadow-float:  rgba(0, 0, 0, 0.45);
+  --err-mark-bg:   rgba(236, 238, 242, 0.1);
+  --err500-bg:     rgba(248, 113, 113, 0.14);
+  --err500-ink:    #fca5a5;
+  --err500-accent: #ef4444;
 }
 
 @media (min-width: 730px) {

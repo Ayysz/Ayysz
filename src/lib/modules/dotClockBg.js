@@ -1,8 +1,10 @@
+import { gsap } from "gsap";
+
 /**
  * Nothing-style 4x7 Dot-Matrix background canvas.
  * - Normal mode: displays live HH:MM clock subtly in the background.
- * - Error mode: morphs the dot-matrix into the error code (400 / 404 / 500)
- *   with a smaller crisp dot-matrix live clock below.
+ * - Error mode: morphs into the error code (400 / 404 / 500) + mini live clock below.
+ * - Theme transition: smoothly interpolates dot colors via GSAP between light and dark mode.
  */
 /** @type {Record<string, string[]>} */
 const DIGITS = {
@@ -19,11 +21,21 @@ const DIGITS = {
   ":": [".", ".", "O", ".", "O", ".", "."],
 };
 
+/** @param {number} a @param {number} b @param {number} t */
+function lerp(a, b, t) {
+  return Math.round(a + (b - a) * t);
+}
+
 /** @param {HTMLCanvasElement | null | undefined} canvas */
 export function initDotClockBg(canvas) {
-  if (!canvas) return { setMode: (/** @type {"clock" | "error"} */ _m, /** @type {number | string} */ _c = "404") => {}, destroy: () => {} };
+  const noop = {
+    setMode: (/** @type {"clock" | "error"} */ _m, /** @type {number | string} */ _c = "404") => {},
+    setTheme: (/** @type {boolean} */ _d) => {},
+    destroy: () => {},
+  };
+  if (!canvas) return noop;
   const maybeCtx = canvas.getContext("2d");
-  if (!maybeCtx) return { setMode: (/** @type {"clock" | "error"} */ _m, /** @type {number | string} */ _c = "404") => {}, destroy: () => {} };
+  if (!maybeCtx) return noop;
   const ctx = maybeCtx;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -37,6 +49,11 @@ export function initDotClockBg(canvas) {
   let mode = "clock";
   let errorCode = "404";
   let pulseTick = 0;
+
+  // 0 = light, 1 = dark (animated smoothly with GSAP)
+  const themeState = {
+    blend: typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? 1 : 0,
+  };
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -109,6 +126,15 @@ export function initDotClockBg(canvas) {
     const rowsTop = Math.ceil(startY / step) + 1;
     const rowsBottom = Math.ceil((height - startY) / step) + 1;
 
+    const b = themeState.blend;
+    const inkR = lerp(17, 236, b);
+    const inkG = lerp(24, 238, b);
+    const inkB = lerp(39, 242, b);
+    const strokeR = lerp(255, 14, b);
+    const strokeG = lerp(255, 16, b);
+    const strokeB = lerp(255, 20, b);
+    const unlitAlpha = 0.032 + 0.014 * b;
+    const litClockAlpha = 0.095 + 0.045 * b;
     const errorPulse = isError && !reduced.matches ? (pulseTick % 2 === 0 ? 0.22 : 0.16) : 0.2;
 
     for (let r = -rowsTop; r <= rowsBottom; r++) {
@@ -128,18 +154,23 @@ export function initDotClockBg(canvas) {
         if (isLit) {
           if (isError) {
             const is500 = errorCode === "500";
-            ctx.fillStyle = is500
-              ? `rgba(180, 35, 24, ${(errorPulse * edgeFade).toFixed(3)})`
-              : `rgba(17, 24, 39, ${(errorPulse * edgeFade).toFixed(3)})`;
+            if (is500) {
+              const er = lerp(180, 248, b);
+              const eg = lerp(35, 113, b);
+              const eb = lerp(24, 113, b);
+              ctx.fillStyle = `rgba(${er}, ${eg}, ${eb}, ${((errorPulse + 0.04 * b) * edgeFade).toFixed(3)})`;
+            } else {
+              ctx.fillStyle = `rgba(${inkR}, ${inkG}, ${inkB}, ${((errorPulse + 0.04 * b) * edgeFade).toFixed(3)})`;
+            }
           } else {
-            ctx.fillStyle = `rgba(17, 24, 39, ${(0.095 * edgeFade).toFixed(3)})`;
+            ctx.fillStyle = `rgba(${inkR}, ${inkG}, ${inkB}, ${(litClockAlpha * edgeFade).toFixed(3)})`;
           }
           ctx.fill();
           ctx.lineWidth = 1;
-          ctx.strokeStyle = `rgba(255, 255, 255, ${(0.85 * edgeFade).toFixed(3)})`;
+          ctx.strokeStyle = `rgba(${strokeR}, ${strokeG}, ${strokeB}, ${(0.8 * edgeFade).toFixed(3)})`;
           ctx.stroke();
         } else {
-          ctx.fillStyle = `rgba(17, 24, 39, ${(0.032 * edgeFade).toFixed(3)})`;
+          ctx.fillStyle = `rgba(${inkR}, ${inkG}, ${inkB}, ${(unlitAlpha * edgeFade).toFixed(3)})`;
           ctx.fill();
         }
       }
@@ -163,7 +194,9 @@ export function initDotClockBg(canvas) {
 
           ctx.beginPath();
           ctx.arc(mx, my, miniRad, 0, Math.PI * 2);
-          ctx.fillStyle = isLitMini ? "rgba(17, 24, 39, 0.22)" : "rgba(17, 24, 39, 0.045)";
+          ctx.fillStyle = isLitMini
+            ? `rgba(${inkR}, ${inkG}, ${inkB}, ${(0.22 + 0.06 * b).toFixed(3)})`
+            : `rgba(${inkR}, ${inkG}, ${inkB}, ${(0.045 + 0.015 * b).toFixed(3)})`;
           ctx.fill();
         }
       }
@@ -182,13 +215,33 @@ export function initDotClockBg(canvas) {
     render();
   }
 
+  /** @param {boolean} isDark */
+  function setTheme(isDark) {
+    const target = isDark ? 1 : 0;
+    if (themeState.blend === target) return;
+    if (reduced.matches) {
+      themeState.blend = target;
+      render();
+      return;
+    }
+    gsap.killTweensOf(themeState);
+    gsap.to(themeState, {
+      blend: target,
+      duration: 0.48,
+      ease: "power2.out",
+      onUpdate: render,
+    });
+  }
+
   resize();
   window.addEventListener("resize", resize);
   timer = window.setInterval(render, 1000);
 
   return {
     setMode,
+    setTheme,
     destroy() {
+      gsap.killTweensOf(themeState);
       window.removeEventListener("resize", resize);
       if (timer) window.clearInterval(timer);
     },

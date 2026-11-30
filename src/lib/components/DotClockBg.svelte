@@ -12,11 +12,16 @@
     if (!canvasEl) return;
     controller = initDotClockBg(canvasEl);
     controller.setMode(clockState.mode, clockState.code);
+    controller.setTheme(clockState.theme === "dark");
     return () => controller?.destroy();
   });
 
   $effect(() => {
     controller?.setMode(clockState.mode, clockState.code);
+  });
+
+  $effect(() => {
+    controller?.setTheme(clockState.theme === "dark");
   });
 </script>
 

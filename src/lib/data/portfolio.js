@@ -11,6 +11,7 @@ const DEFAULT_DATA = {
     domain: "pratama.studio",
     email: "raka@pratama.studio",
     avatarUrl: "",
+    cvUrl: "",
     bio: "Solution Architect and Technical PM with roots in fullstack engineering and 2D game development. I turn ambiguous product goals into resilient systems teams can ship calmly.",
   },
 

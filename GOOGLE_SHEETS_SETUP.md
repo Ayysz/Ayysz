@@ -18,6 +18,7 @@ Gunakan 2 kolom (`key`, `value`):
 | `domain` | domainanda.com |
 | `email` | email@domainanda.com |
 | `avatarUrl` | URL foto profil (boleh link image langsung atau link Google Drive) |
+| `cvUrl` | *(Opsional)* Link PDF CV; jika kosong, tombol **Download CV** otomatis memakai Print-to-PDF yang rapi |
 | `bio` | Deskripsi singkat 1–2 kalimat tentang Anda. |
 
 ### Tab 2: `Experience`
