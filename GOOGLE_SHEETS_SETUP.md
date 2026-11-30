@@ -1,6 +1,6 @@
-# Panduan Setup Google Sheets + GitHub Actions untuk Portofolio SvelteKit
+# Panduan Setup Google Sheets + GitHub Actions untuk Portofolio Astro + Svelte
 
-Seluruh konten portofolio (nama, role, bio, **foto profil**, pengalaman kerja, proyek, **galeri multi-foto**, pendidikan + **logo universitas saat hover**, dan kontak) dapat dikelola langsung dari **1 file Google Sheets** tanpa perlu mengedit kode.
+Seluruh konten portofolio (nama, role, bio, **foto profil**, **CV Google Drive**, pengalaman kerja, proyek, **galeri multi-foto**, pendidikan + **logo universitas saat hover**, dan kontak) dapat dikelola langsung dari **1 file Google Sheets** tanpa perlu mengedit kode.
 
 ---
 
@@ -92,7 +92,7 @@ Jika foto profil, gambar project, logo universitas, atau **file CV PDF** disimpa
    - **Value**: paste ID Google Sheet Anda.
 4. Masuk ke **Settings → Pages**:
    - Pada bagian **Build and deployment → Source**, pilih **GitHub Actions**.
-5. Buka tab **Actions** → pilih workflow **Sync Google Sheets & Deploy SvelteKit Portfolio** → klik **Run workflow** untuk deploy pertama kali!
+5. Buka tab **Actions** → pilih workflow **Sync Google Sheets & Deploy Astro Portfolio** → klik **Run workflow** untuk deploy pertama kali!
    - Selanjutnya, workflow otomatis jalan setiap kali Anda `git push` ke `main`, setiap hari pukul `09:00 WIB`, atau kapan saja lewat tombol **Run workflow** setelah Anda mengubah isi Google Sheets.
 
 ---

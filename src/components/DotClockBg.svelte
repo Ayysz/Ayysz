@@ -1,7 +1,10 @@
 <script>
   import { onMount } from "svelte";
-  import { initDotClockBg } from "$lib/modules/dotClockBg.js";
-  import { clockState } from "$lib/stores/clockMode.svelte.js";
+  import { initDotClockBg } from "../modules/dotClockBg.js";
+  import { clockState, initTheme, setClockMode } from "../stores/clockMode.svelte.js";
+
+  /** @type {{ initialMode?: "clock" | "error", initialCode?: string }} */
+  let { initialMode = "clock", initialCode = "404" } = $props();
 
   /** @type {HTMLCanvasElement | undefined} */
   let canvasEl;
@@ -9,6 +12,10 @@
   let controller;
 
   onMount(() => {
+    initTheme();
+    if (initialMode === "error") {
+      setClockMode("error", initialCode);
+    }
     if (!canvasEl) return;
     controller = initDotClockBg(canvasEl);
     controller.setMode(clockState.mode, clockState.code);

@@ -1,0 +1,14 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PortfolioBoard from "../components/PortfolioBoard.svelte";
+import { BOARD_DATA } from "../data/portfolio.js";
+
+const { profile } = BOARD_DATA;
+---
+
+<BaseLayout
+  title={`${profile.name} — Portfolio`}
+  description={`Minimalist single-page portfolio of ${profile.name} — ${profile.role}.`}
+>
+  <PortfolioBoard client:load baseUrl={import.meta.env.BASE_URL} />
+</BaseLayout>

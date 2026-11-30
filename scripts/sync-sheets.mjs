@@ -1,6 +1,6 @@
 /**
  * Fetches portfolio content from a published/shared Google Sheet (CSV export per tab)
- * and writes src/lib/data/sheets.json before SvelteKit builds.
+ * and writes src/data/sheets.json before Astro builds.
  *
  * Usage:
  *   GOOGLE_SHEET_ID=your_sheet_id node scripts/sync-sheets.mjs
@@ -9,9 +9,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 const SHEET_ID = (process.env.GOOGLE_SHEET_ID || "").trim();
-const OUT_PATH = path.resolve("src/lib/data/sheets.json");
+const OUT_PATH = path.resolve("src/data/sheets.json");
 
-/** Convert Google Drive share links into direct image URLs usable in <img>. */
+/**
+ * Convert Google Drive share links into direct image URLs usable in <img>.
+ * @param {string | undefined} rawUrl
+ */
 function normalizeImageUrl(rawUrl) {
   const url = String(rawUrl || "").trim();
   if (!url) return "";
@@ -25,7 +28,10 @@ function normalizeImageUrl(rawUrl) {
   return url;
 }
 
-/** Convert Google Drive / Google Docs share links into direct auto-download URLs. */
+/**
+ * Convert Google Drive / Google Docs share links into direct auto-download URLs.
+ * @param {string | undefined} rawUrl
+ */
 function normalizeDownloadUrl(rawUrl) {
   const url = String(rawUrl || "").trim();
   if (!url) return "";
@@ -42,9 +48,15 @@ function normalizeDownloadUrl(rawUrl) {
   return url;
 }
 
-/** RFC-4180 compliant CSV parser (supports quoted commas & multiline cells). */
+/**
+ * RFC-4180 compliant CSV parser (supports quoted commas & multiline cells).
+ * @param {string} text
+ * @returns {Array<Record<string, string>>}
+ */
 function parseCsv(text) {
+  /** @type {string[][]} */
   const rows = [];
+  /** @type {string[]} */
   let row = [];
   let cell = "";
   let inQuotes = false;
@@ -94,6 +106,7 @@ function parseCsv(text) {
   if (rows.length < 2) return [];
   const headers = rows[0].map((h) => h.trim());
   return rows.slice(1).map((vals) => {
+    /** @type {Record<string, string>} */
     const obj = {};
     headers.forEach((h, idx) => {
       if (h) obj[h] = vals[idx] ?? "";
@@ -102,6 +115,7 @@ function parseCsv(text) {
   });
 }
 
+/** @param {string} tabName */
 async function fetchTab(tabName) {
   const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
   const res = await fetch(url);
@@ -115,18 +129,23 @@ async function fetchTab(tabName) {
   return parseCsv(csv);
 }
 
+/**
+ * @param {string} tabName
+ * @returns {Promise<Array<Record<string, string>> | null>}
+ */
 async function safeFetchTab(tabName) {
   try {
     return await fetchTab(tabName);
   } catch (err) {
-    console.warn(`[sync-sheets] Skipping tab "${tabName}": ${err.message}`);
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`[sync-sheets] Skipping tab "${tabName}": ${msg}`);
     return null;
   }
 }
 
 async function main() {
   if (!SHEET_ID) {
-    console.log("[sync-sheets] GOOGLE_SHEET_ID not set — keeping existing src/lib/data/sheets.json.");
+    console.log("[sync-sheets] GOOGLE_SHEET_ID not set — keeping existing src/data/sheets.json.");
     return;
   }
 
@@ -141,11 +160,12 @@ async function main() {
     safeFetchTab("Contact"),
   ]);
 
+  /** @type {Record<string, unknown>} */
   const data = {};
 
   if (profileRows && profileRows.length) {
+    /** @type {Record<string, string>} */
     const profile = {};
-    // Supports either key/value vertical table or single horizontal row
     if ("key" in profileRows[0] && "value" in profileRows[0]) {
       for (const r of profileRows) {
         if (!r.key) continue;
@@ -176,18 +196,20 @@ async function main() {
       }));
   }
 
+  /** @type {Map<string, Array<{ caption: string, src: string, alt: string }>>} */
   const galleryByProject = new Map();
   if (galleryRows && galleryRows.length) {
     for (const g of galleryRows) {
       if (!g.projectId) continue;
       const src = normalizeImageUrl(g.imageUrl || g.src);
       if (!src) continue;
-      if (!galleryByProject.has(g.projectId)) galleryByProject.set(g.projectId, []);
-      galleryByProject.get(g.projectId).push({
+      const list = galleryByProject.get(g.projectId) || [];
+      list.push({
         caption: g.caption || "",
         src,
         alt: g.alt || g.caption || "",
       });
+      galleryByProject.set(g.projectId, list);
     }
   }
 

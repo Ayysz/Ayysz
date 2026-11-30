@@ -1,10 +1,10 @@
 <script>
   import { onMount } from "svelte";
-  import { base } from "$app/paths";
   import { gsap } from "gsap";
+  import { setClockMode } from "../stores/clockMode.svelte.js";
 
-  /** @type {{ code?: number | string, attemptedPath?: string, onBackHome?: () => void }} */
-  let { code = 404, attemptedPath = "/", onBackHome } = $props();
+  /** @type {{ code?: number | string, attemptedPath?: string, baseUrl?: string, onBackHome?: () => void }} */
+  let { code = 404, attemptedPath = "", baseUrl = "/", onBackHome } = $props();
 
   const ERROR_COPY = /** @type {Record<string, { code: string, label: string, title: string, desc: string, highlight: string, tail: string }>} */ ({
     "400": {
@@ -34,10 +34,16 @@
   });
 
   let spec = $derived(ERROR_COPY[String(code)] || ERROR_COPY["404"]);
+  let displayPath = $state("");
+  let homeHref = $derived(baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
   /** @type {HTMLElement | undefined} */
   let sectionEl;
 
   onMount(() => {
+    displayPath = attemptedPath || `${window.location.pathname}${window.location.search}`;
+    setClockMode("error", spec.code);
+    document.title = `${spec.code} — ${spec.label}`;
+
     if (matchMedia("(prefers-reduced-motion: reduce)").matches || !sectionEl) return;
     const parts = sectionEl.querySelectorAll(".error-kicker, .error-title, .error-desc, .error-route-line, .error-actions");
     gsap.fromTo(
@@ -47,10 +53,6 @@
     );
   });
 </script>
-
-<svelte:head>
-  <title>{spec.code} — {spec.label}</title>
-</svelte:head>
 
 <section bind:this={sectionEl} class="cv-error" data-error-view data-code={spec.code} aria-labelledby="error-title">
   <div class="error-dot-spacer" aria-hidden="true"></div>
@@ -68,14 +70,14 @@
 
   <p class="error-route-line">
     <span class="error-meta-key">Requested</span>
-    <code class="error-route-code" data-error-path>{attemptedPath}</code>
+    <code class="error-route-code" data-error-path>{displayPath || "/unknown"}</code>
   </p>
 
   <div class="error-actions">
     {#if onBackHome}
       <button type="button" class="send-btn" data-error-home onclick={onBackHome}>← Back to Portfolio</button>
     {:else}
-      <a class="send-btn" data-error-home href="{base}/">← Back to Portfolio</a>
+      <a class="send-btn" data-error-home href={homeHref}>← Back to Portfolio</a>
     {/if}
   </div>
 </section>

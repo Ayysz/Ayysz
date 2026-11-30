@@ -1,26 +1,25 @@
 {
-  "name": "porto-sveltekit",
+  "name": "porto-astro-svelte",
   "private": true,
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
+    "dev": "astro dev --host 127.0.0.1 --port 4173",
     "sync": "node scripts/sync-sheets.mjs",
-    "build": "node scripts/sync-sheets.mjs && vite build",
-    "preview": "vite preview",
-    "prepare": "svelte-kit sync || echo ''",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "build": "node scripts/sync-sheets.mjs && astro build",
+    "preview": "astro preview --host 127.0.0.1 --port 4173",
+    "check": "astro check",
+    "astro": "astro"
   },
   "dependencies": {
-    "gsap": "^3.13.0"
+    "@astrojs/svelte": "latest",
+    "astro": "latest",
+    "gsap": "^3.13.0",
+    "svelte": "^5.0.0"
   },
   "devDependencies": {
-    "@sveltejs/adapter-static": "^3.0.0",
-    "@sveltejs/kit": "latest",
-    "@sveltejs/vite-plugin-svelte": "latest",
-    "svelte": "^5.0.0",
-    "svelte-check": "^4.0.0",
-    "typescript": "^5.7.0",
-    "vite": "latest"
+    "@astrojs/check": "latest",
+    "@types/node": "^26.6.11",
+    "typescript": "^5.7.0"
   }
 }

@@ -1,16 +1,19 @@
 <script>
   import { onMount, tick } from "svelte";
-  import { base } from "$app/paths";
   import { gsap } from "gsap";
-  import { BOARD_DATA } from "$lib/data/portfolio.js";
-  import { initPageTransition } from "$lib/modules/pageTransition.js";
-  import { clockState, setClockMode, setTheme } from "$lib/stores/clockMode.svelte.js";
-  import HoverPreview from "$lib/components/HoverPreview.svelte";
-  import DetailGallery from "$lib/components/DetailGallery.svelte";
-  import ErrorScreen from "$lib/components/ErrorScreen.svelte";
+  import { BOARD_DATA } from "../data/portfolio.js";
+  import { initPageTransition } from "../modules/pageTransition.js";
+  import { clockState, initTheme, setClockMode, setTheme } from "../stores/clockMode.svelte.js";
+  import HoverPreview from "./HoverPreview.svelte";
+  import DetailGallery from "./DetailGallery.svelte";
+  import ErrorScreen from "./ErrorScreen.svelte";
+
+  /** @type {{ baseUrl?: string }} */
+  let { baseUrl = "/" } = $props();
 
   const { profile, experience, projects, education, contact } = BOARD_DATA;
   const projectMap = new Map(projects.map((/** @type {any} */ p) => [p.id, p]));
+  let homeHref = $derived(baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
 
   /** @type {any} */
   let selectedProject = $state(null);
@@ -46,6 +49,30 @@
   /** @type {((r: number) => void) | undefined} */
   let moveRot;
   let lastPointerX = 0;
+
+  /** @param {string} rawUrl */
+  function resolveCvDownloadUrl(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    if (!url) return "";
+    const docMatch = url.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/);
+    if (docMatch) return `https://docs.google.com/document/d/${docMatch[1]}/export?format=pdf`;
+    const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (fileMatch) return `https://drive.google.com/uc?export=download&id=${fileMatch[1]}`;
+    const idMatch = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
+    if (idMatch) return `https://drive.google.com/uc?export=download&id=${idMatch[1]}`;
+    return url;
+  }
+
+  const cvDownloadUrl = resolveCvDownloadUrl(profile.cvUrl);
+  const cvFilename = `${profile.name.replace(/\s+/g, "_")}_CV.pdf`;
+
+  function handleDownloadCv() {
+    window.print();
+  }
+
+  function toggleTheme() {
+    setTheme(clockState.theme === "dark" ? "light" : "dark");
+  }
 
   /** @param {MouseEvent} e @param {boolean} immediate */
   function positionPreview(e, immediate = false) {
@@ -120,35 +147,13 @@
   function recoverFromQueryError() {
     queryErrorCode = null;
     setClockMode("clock");
-    history.pushState({}, "", `${base}/`);
+    document.title = `${profile.name} — Portfolio`;
+    history.pushState({}, "", homeHref);
     window.scrollTo({ top: 0 });
   }
 
-  function toggleTheme() {
-    setTheme(clockState.theme === "dark" ? "light" : "dark");
-  }
-
-  /** @param {string} rawUrl */
-  function resolveCvDownloadUrl(rawUrl) {
-    const url = String(rawUrl || "").trim();
-    if (!url) return "";
-    const docMatch = url.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/);
-    if (docMatch) return `https://docs.google.com/document/d/${docMatch[1]}/export?format=pdf`;
-    const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-    if (fileMatch) return `https://drive.google.com/uc?export=download&id=${fileMatch[1]}`;
-    const idMatch = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
-    if (idMatch) return `https://drive.google.com/uc?export=download&id=${idMatch[1]}`;
-    return url;
-  }
-
-  const cvDownloadUrl = resolveCvDownloadUrl(profile.cvUrl);
-  const cvFilename = `${profile.name.replace(/\s+/g, "_")}_CV.pdf`;
-
-  function handleDownloadCv() {
-    window.print();
-  }
-
   onMount(() => {
+    initTheme();
     setClockMode("clock");
 
     if (previewEl) {
@@ -175,6 +180,7 @@
       } else {
         queryErrorCode = null;
         setClockMode("clock");
+        document.title = `${profile.name} — Portfolio`;
       }
     };
 
@@ -196,14 +202,6 @@
   });
 </script>
 
-<svelte:head>
-  <title>{queryErrorCode ? `${queryErrorCode} — Error` : `${profile.name} — Portfolio`}</title>
-  <meta
-    name="description"
-    content="Minimalist single-page portfolio of {profile.name} — {profile.role}."
-  >
-</svelte:head>
-
 <!-- High-DPI per-letter physics & sand-rain overlay canvas -->
 <canvas bind:this={physicsCanvas} class="char-physics-canvas" aria-hidden="true"></canvas>
 
@@ -221,6 +219,7 @@
   <ErrorScreen
     code={queryErrorCode}
     attemptedPath={queryErrorPath}
+    {baseUrl}
     onBackHome={recoverFromQueryError}
   />
 {/if}

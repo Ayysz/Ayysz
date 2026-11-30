@@ -1,9 +1,9 @@
-name: Sync Google Sheets & Deploy SvelteKit Portfolio
+name: Sync Google Sheets & Deploy Astro Portfolio
 
 on:
   push:
     branches: ["main"]
-  # Jalankan otomatis setiap hari pukul 09:00 WIB (02:00 UTC) untuk sinkronisasi Google Sheets
+  # Sinkronisasi otomatis Google Sheets setiap hari pukul 09:00 WIB (02:00 UTC)
   schedule:
     - cron: "0 2 * * *"
   # Tombol "Run workflow" manual di tab Actions setelah Anda mengedit Google Sheets
@@ -39,23 +39,23 @@ jobs:
           GOOGLE_SHEET_ID: ${{ vars.GOOGLE_SHEET_ID || secrets.GOOGLE_SHEET_ID }}
         run: npm run sync
 
-      - name: Run Svelte type & template check
+      - name: Run Astro & Svelte check
         run: npm run check
 
       - name: Setup GitHub Pages
         id: pages
         uses: actions/configure-pages@v5
 
-      - name: Build SvelteKit static site
+      - name: Build Astro static site
         env:
-          # Otomatis menyesuaikan subpath repo (mis. /Ayysz) atau root custom domain
-          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          ASTRO_SITE: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path || '/' }}
         run: npm run build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "build"
+          path: "dist"
 
   deploy:
     environment:

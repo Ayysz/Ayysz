@@ -1,0 +1,58 @@
+---
+import "../styles/tokens.css";
+import "../styles/board.css";
+import DotClockBg from "../components/DotClockBg.svelte";
+
+interface Props {
+  title?: string;
+  description?: string;
+  clockMode?: "clock" | "error";
+  clockCode?: number | string;
+}
+
+const {
+  title = "Raka Pratama — Portfolio",
+  description = "Minimalist single-page portfolio of Raka Pratama.",
+  clockMode = "clock",
+  clockCode = "404",
+} = Astro.props;
+
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/gif" href={`${base}favicon-dots.gif`} />
+    <link rel="alternate icon" type="image/x-icon" href={`${base}favicon-dots.ico`} />
+    <link rel="apple-touch-icon" href={`${base}favicon-dots.gif`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"
+    />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem("porto_theme");
+        const dark = saved === "dark" || (!saved && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0e1014" : "#ffffff");
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <DotClockBg client:load initialMode={clockMode} initialCode={String(clockCode)} />
+    <div class="cv-shell">
+      <slot />
+    </div>
+  </body>
+</html>
