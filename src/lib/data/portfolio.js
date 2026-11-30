@@ -1,13 +1,16 @@
+import sheetsData from "./sheets.json";
+
 /**
- * Single source of truth for your ReadCV-style Portfolio.
- * Each project supports `gallery`: an array of `{ caption, svg }` or `{ caption, src, alt }`.
+ * Default fallback portfolio data (automatically overridden by src/lib/data/sheets.json
+ * when synced from Google Sheets via `npm run sync` or GitHub Actions).
  */
-export const BOARD_DATA = {
+const DEFAULT_DATA = {
   profile: {
     name: "Raka Pratama",
     role: "Solution Architect & Fullstack Dev in Jakarta",
     domain: "pratama.studio",
     email: "raka@pratama.studio",
+    avatarUrl: "",
     bio: "Solution Architect and Technical PM with roots in fullstack engineering and 2D game development. I turn ambiguous product goals into resilient systems teams can ship calmly.",
   },
 
@@ -197,6 +200,15 @@ export const BOARD_DATA = {
       period: "2015 — 2019",
       title: "B.Sc. in Informatics Engineering, Institut Teknologi Bandung",
       location: "Bandung, ID",
+      logoUrl: "",
+      logoSvg: `
+        <svg viewBox="0 0 180 100" fill="none" aria-hidden="true">
+          <rect x="62" y="14" width="56" height="68" rx="28" stroke="#1e56d9" stroke-width="2" fill="#f8faff"/>
+          <path d="M74 44 L90 28 L106 44 L90 60 Z" stroke="#181c24" stroke-width="1.8" fill="#ffffff"/>
+          <circle cx="90" cy="44" r="5" fill="#1e56d9"/>
+          <text x="90" y="94" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="#181c24">ITB · BANDUNG</text>
+        </svg>
+      `,
     },
   ],
 
@@ -205,4 +217,32 @@ export const BOARD_DATA = {
     { label: "GitHub", value: "@SandroHub013", href: "https://github.com/SandroHub013" },
     { label: "Email", value: "raka@pratama.studio", href: "mailto:raka@pratama.studio" },
   ],
+};
+
+/** @type {any} */
+const s = sheetsData || {};
+
+const defaultEduLogo = DEFAULT_DATA.education[0].logoSvg;
+
+export const BOARD_DATA = {
+  profile: {
+    ...DEFAULT_DATA.profile,
+    ...(s.profile || {}),
+  },
+  experience: Array.isArray(s.experience) && s.experience.length ? s.experience : DEFAULT_DATA.experience,
+  projects:
+    Array.isArray(s.projects) && s.projects.length
+      ? s.projects.map((/** @type {any} */ p, /** @type {number} */ idx) => ({
+          ...p,
+          diagramSvg: p.diagramSvg || DEFAULT_DATA.projects[idx % DEFAULT_DATA.projects.length]?.diagramSvg || "",
+        }))
+      : DEFAULT_DATA.projects,
+  education:
+    Array.isArray(s.education) && s.education.length
+      ? s.education.map((/** @type {any} */ edu) => ({
+          ...edu,
+          logoSvg: edu.logoSvg || defaultEduLogo,
+        }))
+      : DEFAULT_DATA.education,
+  contact: Array.isArray(s.contact) && s.contact.length ? s.contact : DEFAULT_DATA.contact,
 };

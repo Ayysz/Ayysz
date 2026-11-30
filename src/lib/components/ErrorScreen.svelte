@@ -1,5 +1,6 @@
 <script>
   import { onMount } from "svelte";
+  import { base } from "$app/paths";
   import { gsap } from "gsap";
 
   /** @type {{ code?: number | string, attemptedPath?: string, onBackHome?: () => void }} */
@@ -74,7 +75,7 @@
     {#if onBackHome}
       <button type="button" class="send-btn" data-error-home onclick={onBackHome}>← Back to Portfolio</button>
     {:else}
-      <a class="send-btn" data-error-home href="/">← Back to Portfolio</a>
+      <a class="send-btn" data-error-home href="{base}/">← Back to Portfolio</a>
     {/if}
   </div>
 </section>

@@ -95,10 +95,30 @@ a { color: inherit; text-decoration: none; }
     background: #fafafa;
   }
 
-  .hover-preview__media svg {
+  .hover-preview__media svg,
+  .hover-preview__media img {
     width: 100%;
     height: 100%;
     display: block;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+
+  .hover-preview--logo {
+    width: 210px;
+  }
+
+  .hover-preview--logo .hover-preview__media {
+    aspect-ratio: 16 / 10;
+    display: grid;
+    place-items: center;
+    background: #ffffff;
+  }
+
+  .hover-preview--logo .hover-preview__media img,
+  .hover-preview--logo .hover-preview__media svg {
+    object-fit: contain;
+    max-height: 76px;
   }
 
   .hover-preview__caption {
@@ -160,7 +180,8 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--border-soft);
   background: var(--pill-bg);
 }
-.cv-avatar svg { width: 100%; height: 100%; display: block; }
+.cv-avatar svg,
+.cv-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
 
 @media (min-width: 730px) {
   .cv-avatar { width: 92px; height: 92px; }

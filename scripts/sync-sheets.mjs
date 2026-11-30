@@ -1,0 +1,232 @@
+/**
+ * Fetches portfolio content from a published/shared Google Sheet (CSV export per tab)
+ * and writes src/lib/data/sheets.json before SvelteKit builds.
+ *
+ * Usage:
+ *   GOOGLE_SHEET_ID=your_sheet_id node scripts/sync-sheets.mjs
+ */
+import fs from "node:fs/promises";
+import path from "node:path";
+
+const SHEET_ID = (process.env.GOOGLE_SHEET_ID || "").trim();
+const OUT_PATH = path.resolve("src/lib/data/sheets.json");
+
+/** Convert Google Drive share links into direct image URLs usable in <img>. */
+function normalizeImageUrl(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!url) return "";
+
+  const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (fileMatch) return `https://lh3.googleusercontent.com/d/${fileMatch[1]}`;
+
+  const idMatch = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
+  if (idMatch) return `https://lh3.googleusercontent.com/d/${idMatch[1]}`;
+
+  return url;
+}
+
+/** RFC-4180 compliant CSV parser (supports quoted commas & multiline cells). */
+function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      row.push(cell.trim());
+      cell = "";
+    } else if (ch === "\r" && next === "\n") {
+      row.push(cell.trim());
+      if (row.some((v) => v !== "")) rows.push(row);
+      row = [];
+      cell = "";
+      i++;
+    } else if (ch === "\n" || ch === "\r") {
+      row.push(cell.trim());
+      if (row.some((v) => v !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += ch;
+    }
+  }
+
+  if (cell.length > 0 || row.length > 0) {
+    row.push(cell.trim());
+    if (row.some((v) => v !== "")) rows.push(row);
+  }
+
+  if (rows.length < 2) return [];
+  const headers = rows[0].map((h) => h.trim());
+  return rows.slice(1).map((vals) => {
+    const obj = {};
+    headers.forEach((h, idx) => {
+      if (h) obj[h] = vals[idx] ?? "";
+    });
+    return obj;
+  });
+}
+
+async function fetchTab(tabName) {
+  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(SHEET_ID)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch tab "${tabName}" (HTTP ${res.status})`);
+  }
+  const csv = await res.text();
+  if (/^\s*<!doctype html/i.test(csv)) {
+    throw new Error(`Tab "${tabName}" returned HTML instead of CSV. Make sure the Google Sheet is shared as "Anyone with the link can view".`);
+  }
+  return parseCsv(csv);
+}
+
+async function safeFetchTab(tabName) {
+  try {
+    return await fetchTab(tabName);
+  } catch (err) {
+    console.warn(`[sync-sheets] Skipping tab "${tabName}": ${err.message}`);
+    return null;
+  }
+}
+
+async function main() {
+  if (!SHEET_ID) {
+    console.log("[sync-sheets] GOOGLE_SHEET_ID not set — keeping existing src/lib/data/sheets.json.");
+    return;
+  }
+
+  console.log(`[sync-sheets] Syncing tabs from Google Sheet ${SHEET_ID}...`);
+
+  const [profileRows, expRows, projRows, galleryRows, eduRows, contactRows] = await Promise.all([
+    safeFetchTab("Profile"),
+    safeFetchTab("Experience"),
+    safeFetchTab("Projects"),
+    safeFetchTab("Gallery"),
+    safeFetchTab("Education"),
+    safeFetchTab("Contact"),
+  ]);
+
+  const data = {};
+
+  if (profileRows && profileRows.length) {
+    const profile = {};
+    // Supports either key/value vertical table or single horizontal row
+    if ("key" in profileRows[0] && "value" in profileRows[0]) {
+      for (const r of profileRows) {
+        if (r.key) profile[r.key] = r.key === "avatarUrl" ? normalizeImageUrl(r.value) : r.value;
+      }
+    } else {
+      const first = profileRows[0];
+      Object.entries(first).forEach(([k, v]) => {
+        if (v) profile[k] = k === "avatarUrl" ? normalizeImageUrl(v) : v;
+      });
+    }
+    if (Object.keys(profile).length) data.profile = profile;
+  }
+
+  if (expRows && expRows.length) {
+    data.experience = expRows
+      .filter((r) => r.title)
+      .map((r) => ({
+        period: r.period || "",
+        title: r.title,
+        location: r.location || "",
+        projectId: r.projectId || "",
+      }));
+  }
+
+  const galleryByProject = new Map();
+  if (galleryRows && galleryRows.length) {
+    for (const g of galleryRows) {
+      if (!g.projectId) continue;
+      const src = normalizeImageUrl(g.imageUrl || g.src);
+      if (!src) continue;
+      if (!galleryByProject.has(g.projectId)) galleryByProject.set(g.projectId, []);
+      galleryByProject.get(g.projectId).push({
+        caption: g.caption || "",
+        src,
+        alt: g.alt || g.caption || "",
+      });
+    }
+  }
+
+  if (projRows && projRows.length) {
+    data.projects = projRows
+      .filter((r) => r.id && r.title)
+      .map((r) => {
+        const previewSrc = normalizeImageUrl(r.imageUrl || r.src);
+        const sheetGallery = galleryByProject.get(r.id) || [];
+        return {
+          id: r.id,
+          year: r.year || "",
+          index: r.index || r.year || "",
+          title: r.title,
+          summary: r.summary || "",
+          problem: r.problem || "",
+          architecture: r.architecture || "",
+          outcome: r.outcome || "",
+          stack: String(r.stack || "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean),
+          previewSrc,
+          gallery: sheetGallery.length
+            ? sheetGallery
+            : previewSrc
+              ? [{ caption: r.title, src: previewSrc, alt: r.title }]
+              : undefined,
+        };
+      });
+  }
+
+  if (eduRows && eduRows.length) {
+    data.education = eduRows
+      .filter((r) => r.title)
+      .map((r) => ({
+        period: r.period || "",
+        title: r.title,
+        location: r.location || "",
+        logoUrl: normalizeImageUrl(r.logoUrl),
+      }));
+  }
+
+  if (contactRows && contactRows.length) {
+    data.contact = contactRows
+      .filter((r) => r.label && r.value)
+      .map((r) => {
+        let href = r.href || "";
+        if (!href && r.value.includes("@")) href = `mailto:${r.value}`;
+        return {
+          label: r.label,
+          value: r.value,
+          href,
+        };
+      });
+  }
+
+  await fs.writeFile(OUT_PATH, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+  console.log(`[sync-sheets] Wrote ${OUT_PATH}`);
+}
+
+main().catch((err) => {
+  console.error("[sync-sheets] Error:", err);
+  process.exit(1);
+});

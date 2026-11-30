@@ -1,5 +1,6 @@
 <script>
   import { onMount, tick } from "svelte";
+  import { base } from "$app/paths";
   import { gsap } from "gsap";
   import { BOARD_DATA } from "$lib/data/portfolio.js";
   import { initPageTransition } from "$lib/modules/pageTransition.js";
@@ -9,18 +10,21 @@
   import ErrorScreen from "$lib/components/ErrorScreen.svelte";
 
   const { profile, experience, projects, education, contact } = BOARD_DATA;
-  const projectMap = new Map(projects.map((p) => [p.id, p]));
+  const projectMap = new Map(projects.map((/** @type {any} */ p) => [p.id, p]));
 
-  /** @type {typeof projects[number] | null} */
+  /** @type {any} */
   let selectedProject = $state(null);
   /** @type {string | null} */
   let queryErrorCode = $state(null);
   let queryErrorPath = $state("/");
+  let avatarFailed = $state(false);
 
-  // Hover preview reactive state
+  // Hover preview reactive state (shared for Work Experience, Side Projects, and Education)
   let previewVisible = $state(false);
   let previewCaption = $state("");
   let previewSvg = $state("");
+  let previewSrc = $state("");
+  let previewIsLogo = $state(false);
   /** @type {HTMLElement | undefined} */
   let previewEl = $state();
 
@@ -46,8 +50,8 @@
   /** @param {MouseEvent} e @param {boolean} immediate */
   function positionPreview(e, immediate = false) {
     if (!previewEl) return;
-    const w = 260;
-    const h = 166;
+    const w = previewIsLogo ? 210 : 260;
+    const h = previewIsLogo ? 140 : 166;
     const x = Math.min(window.innerWidth - w - 16, Math.max(16, e.clientX + 22));
     const y = Math.min(window.innerHeight - h - 16, Math.max(16, e.clientY - h * 0.45));
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -68,8 +72,22 @@
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const proj = projectMap.get(projectId);
     if (!proj) return;
-    previewSvg = proj.diagramSvg;
+    previewIsLogo = false;
+    previewSrc = proj.previewSrc || proj.gallery?.[0]?.src || "";
+    previewSvg = proj.diagramSvg || "";
     previewCaption = `${proj.title} · ${proj.year}`;
+    positionPreview(e, !previewVisible);
+    previewVisible = true;
+  }
+
+  /** @param {{ period: string, title: string, location: string, logoUrl?: string, logoSvg?: string }} edu @param {PointerEvent} e */
+  function handleEducationEnter(edu, e) {
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (!edu.logoUrl && !edu.logoSvg) return;
+    previewIsLogo = true;
+    previewSrc = edu.logoUrl || "";
+    previewSvg = edu.logoSvg || "";
+    previewCaption = `${edu.location} · ${edu.period}`;
     positionPreview(e, !previewVisible);
     previewVisible = true;
   }
@@ -102,7 +120,7 @@
   function recoverFromQueryError() {
     queryErrorCode = null;
     setClockMode("clock");
-    history.pushState({}, "", "/");
+    history.pushState({}, "", `${base}/`);
     window.scrollTo({ top: 0 });
   }
 
@@ -124,7 +142,6 @@
       });
     }
 
-    // Support ?error=400 / ?error=404 / ?error=500 preview routes on static hosts
     const checkQueryError = () => {
       const err = new URLSearchParams(window.location.search).get("error");
       if (err === "400" || err === "404" || err === "500") {
@@ -159,19 +176,21 @@
   <title>{queryErrorCode ? `${queryErrorCode} — Error` : `${profile.name} — Portfolio`}</title>
   <meta
     name="description"
-    content="Minimalist single-page portfolio of {profile.name} — Solution Architect, Technical PM, and Fullstack & 2D Developer."
+    content="Minimalist single-page portfolio of {profile.name} — {profile.role}."
   >
 </svelte:head>
 
 <!-- High-DPI per-letter physics & sand-rain overlay canvas -->
 <canvas bind:this={physicsCanvas} class="char-physics-canvas" aria-hidden="true"></canvas>
 
-<!-- Floating hover preview image card (desktop pointer-fine) -->
+<!-- Floating hover preview image/logo card (desktop pointer-fine) -->
 <HoverPreview
   bind:previewEl
   visible={previewVisible}
   caption={previewCaption}
   svg={previewSvg}
+  src={previewSrc}
+  isLogo={previewIsLogo}
 />
 
 {#if queryErrorCode}
@@ -185,12 +204,21 @@
 <!-- HOME VIEW -->
 <div bind:this={homeView} class="cv-home" data-home-view hidden={Boolean(queryErrorCode)}>
   <header class="cv-header">
-    <div class="cv-avatar" aria-hidden="true">
-      <svg viewBox="0 0 92 92" fill="none">
-        <rect width="92" height="92" rx="46" fill="#f6f6f6"/>
-        <circle cx="46" cy="36" r="14" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
-        <path d="M24 76 C27 60, 65 60, 68 76" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
-      </svg>
+    <div class="cv-avatar" aria-hidden={!(profile.avatarUrl && !avatarFailed)}>
+      {#if profile.avatarUrl && !avatarFailed}
+        <img
+          src={profile.avatarUrl}
+          alt={profile.name}
+          decoding="async"
+          onerror={() => { avatarFailed = true; }}
+        >
+      {:else}
+        <svg viewBox="0 0 92 92" fill="none">
+          <rect width="92" height="92" rx="46" fill="#f6f6f6"/>
+          <circle cx="46" cy="36" r="14" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+          <path d="M24 76 C27 60, 65 60, 68 76" stroke="#111111" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      {/if}
     </div>
 
     <div class="cv-identity">
@@ -258,7 +286,13 @@
       <h2 id="sec-edu" class="cv-heading">Education</h2>
       <div class="cv-rows">
         {#each education as edu}
-          <div class="cv-row">
+          <div
+            class="cv-row"
+            role="presentation"
+            onpointerenter={(e) => handleEducationEnter(edu, e)}
+            onpointermove={handleRowMove}
+            onpointerleave={hidePreview}
+          >
             <span class="cv-row__left">{edu.period}</span>
             <div class="cv-row__right">
               <p class="cv-entry-link" style="cursor: default;">{edu.title}</p>
