@@ -25,6 +25,23 @@ function normalizeImageUrl(rawUrl) {
   return url;
 }
 
+/** Convert Google Drive / Google Docs share links into direct auto-download URLs. */
+function normalizeDownloadUrl(rawUrl) {
+  const url = String(rawUrl || "").trim();
+  if (!url) return "";
+
+  const docMatch = url.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/);
+  if (docMatch) return `https://docs.google.com/document/d/${docMatch[1]}/export?format=pdf`;
+
+  const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if (fileMatch) return `https://drive.google.com/uc?export=download&id=${fileMatch[1]}`;
+
+  const idMatch = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
+  if (idMatch) return `https://drive.google.com/uc?export=download&id=${idMatch[1]}`;
+
+  return url;
+}
+
 /** RFC-4180 compliant CSV parser (supports quoted commas & multiline cells). */
 function parseCsv(text) {
   const rows = [];
@@ -131,12 +148,18 @@ async function main() {
     // Supports either key/value vertical table or single horizontal row
     if ("key" in profileRows[0] && "value" in profileRows[0]) {
       for (const r of profileRows) {
-        if (r.key) profile[r.key] = r.key === "avatarUrl" ? normalizeImageUrl(r.value) : r.value;
+        if (!r.key) continue;
+        if (r.key === "avatarUrl") profile[r.key] = normalizeImageUrl(r.value);
+        else if (r.key === "cvUrl") profile[r.key] = normalizeDownloadUrl(r.value);
+        else profile[r.key] = r.value;
       }
     } else {
       const first = profileRows[0];
       Object.entries(first).forEach(([k, v]) => {
-        if (v) profile[k] = k === "avatarUrl" ? normalizeImageUrl(v) : v;
+        if (!v) return;
+        if (k === "avatarUrl") profile[k] = normalizeImageUrl(v);
+        else if (k === "cvUrl") profile[k] = normalizeDownloadUrl(v);
+        else profile[k] = v;
       });
     }
     if (Object.keys(profile).length) data.profile = profile;

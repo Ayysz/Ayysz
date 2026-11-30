@@ -128,11 +128,23 @@
     setTheme(clockState.theme === "dark" ? "light" : "dark");
   }
 
+  /** @param {string} rawUrl */
+  function resolveCvDownloadUrl(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    if (!url) return "";
+    const docMatch = url.match(/docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/);
+    if (docMatch) return `https://docs.google.com/document/d/${docMatch[1]}/export?format=pdf`;
+    const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (fileMatch) return `https://drive.google.com/uc?export=download&id=${fileMatch[1]}`;
+    const idMatch = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
+    if (idMatch) return `https://drive.google.com/uc?export=download&id=${idMatch[1]}`;
+    return url;
+  }
+
+  const cvDownloadUrl = resolveCvDownloadUrl(profile.cvUrl);
+  const cvFilename = `${profile.name.replace(/\s+/g, "_")}_CV.pdf`;
+
   function handleDownloadCv() {
-    if (profile.cvUrl) {
-      window.open(profile.cvUrl, "_blank", "noopener,noreferrer");
-      return;
-    }
     window.print();
   }
 
@@ -238,10 +250,23 @@
       <p class="cv-subtitle">{profile.role}</p>
       <div class="cv-header__pills">
         <a class="cv-pill" href="#contact">{profile.domain}</a>
-        <button type="button" class="cv-pill cv-pill--action" data-download-cv onclick={handleDownloadCv}>
-          <span>Download CV</span>
-          <span aria-hidden="true">↓</span>
-        </button>
+        {#if cvDownloadUrl}
+          <a
+            class="cv-pill cv-pill--action"
+            data-download-cv
+            href={cvDownloadUrl}
+            download={cvFilename}
+            rel="noopener noreferrer"
+          >
+            <span>Download CV</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        {:else}
+          <button type="button" class="cv-pill cv-pill--action" data-download-cv onclick={handleDownloadCv}>
+            <span>Download CV</span>
+            <span aria-hidden="true">↓</span>
+          </button>
+        {/if}
         <button
           type="button"
           class="cv-pill cv-pill--action"

@@ -18,7 +18,7 @@ Gunakan 2 kolom (`key`, `value`):
 | `domain` | domainanda.com |
 | `email` | email@domainanda.com |
 | `avatarUrl` | URL foto profil (boleh link image langsung atau link Google Drive) |
-| `cvUrl` | *(Opsional)* Link PDF CV; jika kosong, tombol **Download CV** otomatis memakai Print-to-PDF yang rapi |
+| `cvUrl` | Link file CV PDF di Google Drive (atau Google Docs); otomatis jadi link **auto-download** |
 | `bio` | Deskripsi singkat 1–2 kalimat tentang Anda. |
 
 ### Tab 2: `Experience`
@@ -61,12 +61,14 @@ Gunakan 2 kolom (`key`, `value`):
 
 ---
 
-## 2. Cara Menggunakan Foto dari Google Drive
+## 2. Cara Menggunakan Foto & File CV dari Google Drive
 
-Jika foto profil, gambar project, atau logo universitas disimpan di **Google Drive**:
-1. Klik kanan file gambar di Google Drive → **Share** → ubah akses menjadi **Anyone with the link (Viewer)**.
+Jika foto profil, gambar project, logo universitas, atau **file CV PDF** disimpan di **Google Drive**:
+1. Klik kanan file di Google Drive → **Share** → ubah akses menjadi **Anyone with the link (Viewer)**.
 2. Salin link-nya (contoh: `https://drive.google.com/file/d/1AbCdEfGhIjK.../view?usp=sharing`).
-3. Tempel langsung ke kolom `avatarUrl`, `imageUrl`, atau `logoUrl` di Google Sheets — script `scripts/sync-sheets.mjs` otomatis mengonversinya menjadi direct image URL (`https://lh3.googleusercontent.com/d/...`).
+3. Tempel langsung ke kolom `avatarUrl`, `cvUrl`, `imageUrl`, atau `logoUrl` di Google Sheets:
+   - Gambar (`avatarUrl`, `imageUrl`, `logoUrl`) otomatis dikonversi menjadi direct image URL (`https://lh3.googleusercontent.com/d/...`).
+   - File CV (`cvUrl`) otomatis dikonversi menjadi link **auto-download** (`https://drive.google.com/uc?export=download&id=...`, atau `/export?format=pdf` jika memakai Google Docs).
 
 ---
 
