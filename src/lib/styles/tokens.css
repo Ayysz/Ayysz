@@ -1,0 +1,32 @@
+/* ============================================================
+   CLEAN READCV DESIGN TOKENS (Pure White + Subtle Dot-Clock Bg)
+   ============================================================ */
+:root {
+  --font-sans:   "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono:   "IBM Plex Mono", ui-monospace, "SF Mono", monospace;
+
+  --bg:          #ffffff;
+  --surface:     #ffffff;
+  --pill-bg:     #f6f6f6;
+  --border:      #e5e5e5;
+  --border-soft: #f0f0f0;
+
+  --ink:         #111111;
+  --ink-body:    #555555;
+  --ink-muted:   #6d6d6d;
+  --focus:       #111111;
+
+  --col-max:     600px;
+  --col-left:    104px;
+  --radius-sm:   8px;
+  --radius-pill: 999px;
+
+  --dur-fast:    0.16s;
+  --ease-out:    cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 730px) {
+  :root {
+    --col-left: 130px;
+  }
+}
