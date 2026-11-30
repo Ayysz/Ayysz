@@ -51,6 +51,15 @@
   let lastPointerX = 0;
 
   /** @param {string} rawUrl */
+  function resolveAssetUrl(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    if (!url) return "";
+    if (/^(?:https?:|data:|blob:)|^\/\//i.test(url)) return url;
+    const clean = url.replace(/^\/+/, "");
+    return `${homeHref}${clean}`;
+  }
+
+  /** @param {string} rawUrl */
   function resolveCvDownloadUrl(rawUrl) {
     const url = String(rawUrl || "").trim();
     if (!url) return "";
@@ -100,7 +109,7 @@
     const proj = projectMap.get(projectId);
     if (!proj) return;
     previewIsLogo = false;
-    previewSrc = proj.previewSrc || proj.gallery?.[0]?.src || "";
+    previewSrc = resolveAssetUrl(proj.previewSrc || proj.gallery?.[0]?.src || "");
     previewSvg = proj.diagramSvg || "";
     previewCaption = `${proj.title} · ${proj.year}`;
     positionPreview(e, !previewVisible);
@@ -112,7 +121,7 @@
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     if (!edu.logoUrl && !edu.logoSvg) return;
     previewIsLogo = true;
-    previewSrc = edu.logoUrl || "";
+    previewSrc = resolveAssetUrl(edu.logoUrl || "");
     previewSvg = edu.logoSvg || "";
     previewCaption = `${edu.location} · ${edu.period}`;
     positionPreview(e, !previewVisible);
@@ -230,7 +239,7 @@
     <div class="cv-avatar" aria-hidden={!(profile.avatarUrl && !avatarFailed)}>
       {#if profile.avatarUrl && !avatarFailed}
         <img
-          src={profile.avatarUrl}
+          src={resolveAssetUrl(profile.avatarUrl)}
           alt={profile.name}
           decoding="async"
           onerror={() => { avatarFailed = true; }}
@@ -405,7 +414,7 @@
       <p class="detail-summary">{selectedProject.summary}</p>
     </header>
 
-    <DetailGallery project={selectedProject} />
+    <DetailGallery project={selectedProject} {baseUrl} />
 
     <div class="cv-rows detail-rows">
       <div class="cv-row">

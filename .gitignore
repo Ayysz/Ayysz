@@ -1,6 +1,7 @@
 node_modules/
 .astro/
 dist/
+public/sheets-media/
 .env
 .env.*
 !.env.example

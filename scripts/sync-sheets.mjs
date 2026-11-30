@@ -10,20 +10,152 @@ import path from "node:path";
 
 const SHEET_ID = (process.env.GOOGLE_SHEET_ID || "").trim();
 const OUT_PATH = path.resolve("src/data/sheets.json");
+const MEDIA_DIR = path.resolve("public/sheets-media");
+
+/** @type {Map<string, Promise<string>>} */
+const mediaCache = new Map();
 
 /**
- * Convert Google Drive share links into direct image URLs usable in <img>.
- * @param {string | undefined} rawUrl
+ * Extract a Google Drive file ID from common share/view/thumbnail URL formats.
+ * @param {string} rawUrl
  */
-function normalizeImageUrl(rawUrl) {
+function extractDriveFileId(rawUrl) {
   const url = String(rawUrl || "").trim();
   if (!url) return "";
 
-  const fileMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/);
-  if (fileMatch) return `https://lh3.googleusercontent.com/d/${fileMatch[1]}`;
+  const patterns = [
+    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/,
+    /drive\.google\.com\/(?:open|uc|thumbnail)\?[^#]*\bid=([a-zA-Z0-9_-]+)/,
+    /drive\.usercontent\.google\.com\/download\?[^#]*\bid=([a-zA-Z0-9_-]+)/,
+    /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/,
+  ];
 
-  const idMatch = url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*id=([a-zA-Z0-9_-]+)/);
-  if (idMatch) return `https://lh3.googleusercontent.com/d/${idMatch[1]}`;
+  for (const re of patterns) {
+    const m = url.match(re);
+    if (m?.[1]) return m[1];
+  }
+  return "";
+}
+
+/**
+ * Detect image extension from binary magic bytes or HTTP Content-Type header.
+ * Returns "" if the payload looks like HTML/text error instead of an image.
+ * @param {Uint8Array} bytes
+ * @param {string} contentType
+ */
+function detectImageExtension(bytes, contentType) {
+  if (!bytes || bytes.length < 4) return "";
+
+  // PNG
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "png";
+  // JPEG
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
+  // GIF
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) return "gif";
+  // WEBP (RIFF....WEBP)
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    return "webp";
+  }
+  // AVIF (....ftypavif / ftypavis)
+  if (
+    bytes.length >= 12 &&
+    bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70
+  ) {
+    const brand = String.fromCharCode(...bytes.slice(8, 12));
+    if (brand === "avif" || brand === "avis") return "avif";
+  }
+  // ICO
+  if (bytes[0] === 0x00 && bytes[1] === 0x00 && bytes[2] === 0x01 && bytes[3] === 0x00) return "ico";
+
+  // Check text head for HTML error page vs inline SVG
+  const headText = Buffer.from(bytes.slice(0, 256)).toString("utf8").trimStart();
+  if (/^(?:<!doctype\s+html|<html|<head|<body)/i.test(headText)) return "";
+  if (/^(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+svg[^>]*>\s*)?<svg[\s>]/i.test(headText)) return "svg";
+
+  const ct = String(contentType || "").toLowerCase();
+  if (ct.includes("image/png")) return "png";
+  if (ct.includes("image/jpeg") || ct.includes("image/jpg")) return "jpg";
+  if (ct.includes("image/webp")) return "webp";
+  if (ct.includes("image/gif")) return "gif";
+  if (ct.includes("image/svg+xml")) return "svg";
+  if (ct.includes("image/avif")) return "avif";
+  if (ct.includes("image/x-icon") || ct.includes("image/vnd.microsoft.icon")) return "ico";
+
+  return "";
+}
+
+/**
+ * Download a Google Drive image file into public/sheets-media/<id>.<ext> during sync/build
+ * so Astro bundles it directly into dist/sheets-media/ without hotlink/CORS issues.
+ * Falls back to https://lh3.googleusercontent.com/d/<id> if download fails.
+ * @param {string} id
+ * @param {Set<string>} usedFiles
+ * @returns {Promise<string>}
+ */
+async function mirrorDriveImage(id, usedFiles) {
+  if (mediaCache.has(id)) {
+    return /** @type {Promise<string>} */ (mediaCache.get(id));
+  }
+
+  const task = (async () => {
+    const candidates = [
+      `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`,
+      `https://drive.google.com/uc?export=download&id=${id}`,
+      `https://lh3.googleusercontent.com/d/${id}=s2048`,
+    ];
+
+    for (const candidate of candidates) {
+      try {
+        const res = await fetch(candidate, {
+          redirect: "follow",
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; PortfolioBuildSync/1.0)",
+          },
+        });
+        if (!res.ok) continue;
+
+        const buf = new Uint8Array(await res.arrayBuffer());
+        const ext = detectImageExtension(buf, res.headers.get("content-type") || "");
+        if (!ext) continue;
+
+        await fs.mkdir(MEDIA_DIR, { recursive: true });
+        const filename = `${id}.${ext}`;
+        await fs.writeFile(path.join(MEDIA_DIR, filename), buf);
+        usedFiles.add(filename);
+        console.log(`[sync-sheets] Bundled Drive image -> public/sheets-media/${filename}`);
+        return `sheets-media/${filename}`;
+      } catch {
+        // Try next candidate
+      }
+    }
+
+    console.warn(`[sync-sheets] Could not download Drive image ${id} (pastikan sharing "Anyone with the link: Viewer"). Falling back to lh3 URL.`);
+    return `https://lh3.googleusercontent.com/d/${id}`;
+  })();
+
+  mediaCache.set(id, task);
+  return task;
+}
+
+/**
+ * Resolve an image URL from Google Sheets.
+ * If it is a Google Drive file link, mirror it into public/sheets-media/ for the static build.
+ * @param {string | undefined} rawUrl
+ * @param {Set<string>} usedFiles
+ * @returns {Promise<string>}
+ */
+async function resolveImageUrl(rawUrl, usedFiles) {
+  const url = String(rawUrl || "").trim();
+  if (!url) return "";
+
+  const driveId = extractDriveFileId(url);
+  if (driveId) {
+    return mirrorDriveImage(driveId, usedFiles);
+  }
 
   return url;
 }
@@ -162,6 +294,8 @@ async function main() {
 
   /** @type {Record<string, unknown>} */
   const data = {};
+  /** @type {Set<string>} */
+  const usedFiles = new Set();
 
   if (profileRows && profileRows.length) {
     /** @type {Record<string, string>} */
@@ -169,18 +303,18 @@ async function main() {
     if ("key" in profileRows[0] && "value" in profileRows[0]) {
       for (const r of profileRows) {
         if (!r.key) continue;
-        if (r.key === "avatarUrl") profile[r.key] = normalizeImageUrl(r.value);
+        if (r.key === "avatarUrl") profile[r.key] = await resolveImageUrl(r.value, usedFiles);
         else if (r.key === "cvUrl") profile[r.key] = normalizeDownloadUrl(r.value);
         else profile[r.key] = r.value;
       }
     } else {
       const first = profileRows[0];
-      Object.entries(first).forEach(([k, v]) => {
-        if (!v) return;
-        if (k === "avatarUrl") profile[k] = normalizeImageUrl(v);
+      for (const [k, v] of Object.entries(first)) {
+        if (!v) continue;
+        if (k === "avatarUrl") profile[k] = await resolveImageUrl(v, usedFiles);
         else if (k === "cvUrl") profile[k] = normalizeDownloadUrl(v);
         else profile[k] = v;
-      });
+      }
     }
     if (Object.keys(profile).length) data.profile = profile;
   }
@@ -201,7 +335,7 @@ async function main() {
   if (galleryRows && galleryRows.length) {
     for (const g of galleryRows) {
       if (!g.projectId) continue;
-      const src = normalizeImageUrl(g.imageUrl || g.src);
+      const src = await resolveImageUrl(g.imageUrl || g.src, usedFiles);
       if (!src) continue;
       const list = galleryByProject.get(g.projectId) || [];
       list.push({
@@ -214,10 +348,10 @@ async function main() {
   }
 
   if (projRows && projRows.length) {
-    data.projects = projRows
-      .filter((r) => r.id && r.title)
-      .map((r) => {
-        const previewSrc = normalizeImageUrl(r.imageUrl || r.src);
+    const validProjects = projRows.filter((r) => r.id && r.title);
+    data.projects = await Promise.all(
+      validProjects.map(async (r) => {
+        const previewSrc = await resolveImageUrl(r.imageUrl || r.src, usedFiles);
         const sheetGallery = galleryByProject.get(r.id) || [];
         return {
           id: r.id,
@@ -239,18 +373,20 @@ async function main() {
               ? [{ caption: r.title, src: previewSrc, alt: r.title }]
               : undefined,
         };
-      });
+      }),
+    );
   }
 
   if (eduRows && eduRows.length) {
-    data.education = eduRows
-      .filter((r) => r.title)
-      .map((r) => ({
+    const validEdu = eduRows.filter((r) => r.title);
+    data.education = await Promise.all(
+      validEdu.map(async (r) => ({
         period: r.period || "",
         title: r.title,
         location: r.location || "",
-        logoUrl: normalizeImageUrl(r.logoUrl),
-      }));
+        logoUrl: await resolveImageUrl(r.logoUrl, usedFiles),
+      })),
+    );
   }
 
   if (contactRows && contactRows.length) {
@@ -265,6 +401,18 @@ async function main() {
           href,
         };
       });
+  }
+
+  // Prune stale cached Drive images that are no longer referenced in Sheets
+  try {
+    const existing = await fs.readdir(MEDIA_DIR);
+    await Promise.all(
+      existing
+        .filter((name) => !usedFiles.has(name))
+        .map((name) => fs.unlink(path.join(MEDIA_DIR, name))),
+    );
+  } catch {
+    // public/sheets-media may not exist yet if no Drive images were used
   }
 
   await fs.writeFile(OUT_PATH, `${JSON.stringify(data, null, 2)}\n`, "utf8");

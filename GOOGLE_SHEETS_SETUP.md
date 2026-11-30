@@ -63,12 +63,12 @@ Gunakan 2 kolom (`key`, `value`):
 
 ## 2. Cara Menggunakan Foto & File CV dari Google Drive
 
-Jika foto profil, gambar project, logo universitas, atau **file CV PDF** disimpan di **Google Drive**:
-1. Klik kanan file di Google Drive → **Share** → ubah akses menjadi **Anyone with the link (Viewer)**.
+Jika foto profil, gambar project, galeri, logo universitas, atau **file CV PDF** disimpan di **Google Drive**:
+1. Klik kanan file di Google Drive → **Share** → ubah akses menjadi **Anyone with the link** (**Viewer**).
 2. Salin link-nya (contoh: `https://drive.google.com/file/d/1AbCdEfGhIjK.../view?usp=sharing`).
 3. Tempel langsung ke kolom `avatarUrl`, `cvUrl`, `imageUrl`, atau `logoUrl` di Google Sheets:
-   - Gambar (`avatarUrl`, `imageUrl`, `logoUrl`) otomatis dikonversi menjadi direct image URL (`https://lh3.googleusercontent.com/d/...`).
-   - File CV (`cvUrl`) otomatis dikonversi menjadi link **auto-download** (`https://drive.google.com/uc?export=download&id=...`, atau `/export?format=pdf` jika memakai Google Docs).
+   - **Gambar (`avatarUrl`, `imageUrl`, `logoUrl`)**: saat `npm run sync` berjalan di GitHub Actions (atau lokal), script otomatis **mengunduh file gambar asli ke `public/sheets-media/<id>.<ext>`** dan Astro membungkusnya langsung ke folder hasil build (`dist/sheets-media/...`). Pengunjung mengakses gambar langsung dari domain Anda (`https://ayysz.my.id/sheets-media/...`) tanpa masalah CORS/hotlink Google Drive.
+   - **File CV (`cvUrl`)**: otomatis dikonversi menjadi link **auto-download** (`https://drive.google.com/uc?export=download&id=...`, atau `/export?format=pdf` jika memakai Google Docs).
 
 ---
 

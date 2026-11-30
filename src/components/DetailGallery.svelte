@@ -3,9 +3,19 @@
   import { gsap } from "gsap";
 
   /**
-   * @type {{ project: { title: string, diagramSvg?: string, gallery?: Array<{ caption?: string, svg?: string, src?: string, alt?: string }> } | null }}
+   * @type {{ project: { title: string, diagramSvg?: string, gallery?: Array<{ caption?: string, svg?: string, src?: string, alt?: string }> } | null, baseUrl?: string }}
    */
-  let { project = null } = $props();
+  let { project = null, baseUrl = "/" } = $props();
+
+  let prefix = $derived(baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
+
+  /** @param {string | undefined} rawUrl */
+  function resolveAssetUrl(rawUrl) {
+    const url = String(rawUrl || "").trim();
+    if (!url) return "";
+    if (/^(?:https?:|data:|blob:)|^\/\//i.test(url)) return url;
+    return `${prefix}${url.replace(/^\/+/, "")}`;
+  }
 
   let activeIndex = $state(0);
   /** @type {HTMLElement | undefined} */
@@ -69,7 +79,7 @@
 <div class="detail-gallery" data-detail-gallery>
   <div bind:this={stageEl} class="detail-media" data-gallery-stage>
     {#if current.src}
-      <img src={current.src} alt={current.alt || current.caption || project?.title || ""} loading="eager" decoding="async">
+      <img src={resolveAssetUrl(current.src)} alt={current.alt || current.caption || project?.title || ""} loading="eager" decoding="async">
     {:else}
       {@html current.svg || ""}
     {/if}
@@ -99,7 +109,7 @@
           onclick={() => selectSlide(idx, true)}
         >
           {#if item.src}
-            <img src={item.src} alt={item.alt || item.caption || ""} loading="lazy" decoding="async">
+            <img src={resolveAssetUrl(item.src)} alt={item.alt || item.caption || ""} loading="lazy" decoding="async">
           {:else}
             {@html item.svg || ""}
           {/if}
