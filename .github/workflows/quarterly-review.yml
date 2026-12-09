@@ -1,0 +1,105 @@
+name: Quarterly Portfolio & CV Review PR
+
+on:
+  # Jalan otomatis tiap 3 bulan sekali: tgl 1 Januari, April, Juli, Oktober pukul 09:00 WIB (02:00 UTC)
+  schedule:
+    - cron: "0 2 1 1,4,7,10 *"
+  # Bisa dijalankan manual kapan saja lewat tab Actions untuk tes atau review cepat
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: "quarterly-review"
+  cancel-in-progress: false
+
+jobs:
+  quarterly-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync latest portfolio data from Google Sheets
+        env:
+          GOOGLE_SHEET_ID: ${{ vars.GOOGLE_SHEET_ID || secrets.GOOGLE_SHEET_ID }}
+        run: npm run sync
+
+      - name: Compare latest snapshot release vs Google Sheets & CV PDF
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: npm run review:quarterly
+
+      - name: Commit quarterly review snapshot on review branch
+        env:
+          BRANCH_NAME: ${{ steps.review.outputs.branch_name }}
+          QUARTER_LABEL: ${{ steps.review.outputs.quarter_label }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH_NAME"
+          git add snapshots/latest-review.json snapshots/quarterly-review.md
+          if git diff --cached --quiet; then
+            echo "No snapshot diff to commit; adding empty check-in commit."
+            git commit --allow-empty -m "chore(review): quarterly portfolio & CV check-in ${QUARTER_LABEL}"
+          else
+            git commit -m "chore(review): update quarterly review snapshot ${QUARTER_LABEL}"
+          fi
+          git push --force origin "$BRANCH_NAME"
+
+      - name: Open or update Quarterly Review Pull Request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH_NAME: ${{ steps.review.outputs.branch_name }}
+          PR_TITLE: ${{ steps.review.outputs.pr_title }}
+          QUARTER_LABEL: ${{ steps.review.outputs.quarter_label }}
+          ASSIGNEE: ${{ github.repository_owner }}
+        run: |
+          gh label create "quarterly-review" \
+            --repo "$GITHUB_REPOSITORY" \
+            --color "1e56d9" \
+            --description "Automated 3-month portfolio & CV review" 2>/dev/null || true
+
+          EXISTING_PR=$(gh pr list \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$BRANCH_NAME" \
+            --base "main" \
+            --state "open" \
+            --json number \
+            --jq '.[0].number // empty')
+
+          if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$PR_TITLE" \
+              --body-file .tmp/pr-body.md
+            gh pr comment "$EXISTING_PR" \
+              --repo "$GITHUB_REPOSITORY" \
+              --body "🔄 @${ASSIGNEE} Laporan review kuartalan **${QUARTER_LABEL}** baru saja diperbarui. Adakah perkembangan update CV atau proyek baru yang perlu disinkronkan?"
+            echo "Updated existing PR #${EXISTING_PR}"
+          else
+            gh pr create \
+              --repo "$GITHUB_REPOSITORY" \
+              --base "main" \
+              --head "$BRANCH_NAME" \
+              --title "$PR_TITLE" \
+              --body-file .tmp/pr-body.md \
+              --assignee "$ASSIGNEE" \
+              --label "quarterly-review"
+          fi

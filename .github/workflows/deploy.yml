@@ -3,14 +3,12 @@ name: Sync Google Sheets & Deploy Astro Portfolio
 on:
   push:
     branches: ["main"]
-  # Sinkronisasi otomatis Google Sheets setiap hari pukul 09:00 WIB (02:00 UTC)
-  schedule:
-    - cron: "0 2 * * *"
+  # Jadwal otomatis dipindahkan ke workflow review kuartalan (tiap 3 bulan)
   # Tombol "Run workflow" manual di tab Actions setelah Anda mengedit Google Sheets
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -21,6 +19,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      snapshot_stamp: ${{ steps.snapshot.outputs.stamp }}
+      artifact_name: ${{ steps.snapshot.outputs.artifact_name }}
+      release_tag: ${{ steps.snapshot.outputs.release_tag }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -52,6 +54,24 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path || '/' }}
         run: npm run build
 
+      - name: Prepare build snapshot data.json
+        id: snapshot
+        run: |
+          STAMP=$(TZ="Asia/Jakarta" date +"%d%m%y-%H%M%S")
+          mkdir -p snapshot-out
+          cp src/data/sheets.json snapshot-out/data.json
+          echo "stamp=${STAMP}" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=data-${STAMP}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=snapshots/${STAMP}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload snapshot data.json artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.snapshot.outputs.artifact_name }}
+          path: snapshot-out/data.json
+          retention-days: 90
+          if-no-files-found: error
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
@@ -67,3 +87,44 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+      - name: Download build snapshot data.json
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: snapshot-out
+
+      - name: Publish GitHub Release snapshot tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STAMP: ${{ needs.build.outputs.snapshot_stamp }}
+          RELEASE_TAG: ${{ needs.build.outputs.release_tag }}
+          ARTIFACT_NAME: ${{ needs.build.outputs.artifact_name }}
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const d = JSON.parse(fs.readFileSync("snapshot-out/data.json", "utf8"));
+            const name = d?.profile?.name || "Portfolio";
+            const role = d?.profile?.role || "-";
+            const exp = Array.isArray(d?.experience) ? d.experience.length : 0;
+            const proj = Array.isArray(d?.projects) ? d.projects.length : 0;
+            const edu = Array.isArray(d?.education) ? d.education.length : 0;
+            const notes = [
+              "Automated build snapshot published after GitHub Pages deployment.",
+              "",
+              `- **Tag:** \`${process.env.RELEASE_TAG}\``,
+              `- **Build Artifact:** \`${process.env.ARTIFACT_NAME}\``,
+              `- **Live URL:** ${process.env.PAGE_URL || "-"}`,
+              `- **Profile:** ${name} (${role})`,
+              `- **Counts:** ${exp} experience, ${proj} projects, ${edu} education`,
+              "",
+            ].join("\n");
+            fs.writeFileSync("snapshot-out/release-notes.md", notes, "utf8");
+          '
+
+          gh release create "$RELEASE_TAG" snapshot-out/data.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Snapshot ${STAMP}" \
+            --notes-file snapshot-out/release-notes.md

@@ -4,6 +4,8 @@ dist/
 public/sheets-media/
 public/og-card.jpg
 public/apple-touch-icon.png
+.tmp/
+snapshot-out/
 .env
 .env.*
 !.env.example
