@@ -13,6 +13,8 @@
 
   const { profile, experience, projects, education, contact } = BOARD_DATA;
   const projectMap = new Map(projects.map((/** @type {any} */ p) => [p.id, p]));
+  const jobTitle = String(profile.role || "Portfolio").split("·")[0].trim();
+  const homeTitle = `${profile.name} — ${jobTitle}`;
   let homeHref = $derived(baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
 
   /** @type {any} */
@@ -156,7 +158,7 @@
   function recoverFromQueryError() {
     queryErrorCode = null;
     setClockMode("clock");
-    document.title = `${profile.name} — Portfolio`;
+    document.title = homeTitle;
     history.pushState({}, "", homeHref);
     window.scrollTo({ top: 0 });
   }
@@ -189,7 +191,7 @@
       } else {
         queryErrorCode = null;
         setClockMode("clock");
-        document.title = `${profile.name} — Portfolio`;
+        document.title = homeTitle;
       }
     };
 

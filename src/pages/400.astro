@@ -3,6 +3,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import ErrorScreen from "../components/ErrorScreen.svelte";
 ---
 
-<BaseLayout title="400 — Bad Request" clockMode="error" clockCode={400}>
+<BaseLayout title="400 — Bad Request" noindex={true} clockMode="error" clockCode={400}>
   <ErrorScreen client:load code={400} baseUrl={import.meta.env.BASE_URL} />
 </BaseLayout>

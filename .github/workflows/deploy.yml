@@ -46,7 +46,7 @@ jobs:
         id: pages
         uses: actions/configure-pages@v6
 
-      - name: Build Astro static site
+      - name: Build SEO assets & Astro static site
         env:
           ASTRO_SITE: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path || '/' }}

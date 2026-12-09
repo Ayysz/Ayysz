@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1 --port 4173",
     "sync": "node scripts/sync-sheets.mjs",
-    "build": "node scripts/sync-sheets.mjs && astro build",
+    "seo:assets": "node scripts/generate-seo-assets.mjs",
+    "build": "node scripts/sync-sheets.mjs && node scripts/generate-seo-assets.mjs && astro build",
     "preview": "astro preview --host 127.0.0.1 --port 4173",
     "check": "astro check",
     "astro": "astro"
@@ -19,7 +20,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "latest",
+    "@astrojs/sitemap": "^3.7.7",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/inter": "^5.3.1",
     "@types/node": "^26.6.11",
+    "satori": "^0.64.3",
     "typescript": "^5.7.0"
   }
 }

@@ -3,12 +3,121 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import PortfolioBoard from "../components/PortfolioBoard.svelte";
 import { BOARD_DATA } from "../data/portfolio.js";
 
-const { profile } = BOARD_DATA;
+const { profile, projects, education, contact } = BOARD_DATA;
+
+const base = import.meta.env.BASE_URL.endsWith("/")
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+
+const siteOrigin = Astro.site?.toString() || `https://${String(profile.domain || "ayysz.my.id").replace(/^https?:\/\//i, "")}`;
+const pageUrl = new URL(base.replace(/^\/+/, ""), siteOrigin).href;
+const ogImageUrl = new URL(`${base.replace(/^\/+/, "")}og-card.jpg`, siteOrigin).href;
+
+const rawAvatar = String(profile.avatarUrl || "").trim();
+const avatarImageUrl = rawAvatar
+  ? /^https?:\/\//i.test(rawAvatar)
+    ? rawAvatar
+    : new URL(`${base.replace(/^\/+/, "")}${rawAvatar.replace(/^\/+/, "")}`, siteOrigin).href
+  : ogImageUrl;
+
+const jobTitle = String(profile.role || "Portfolio").split("·")[0].trim();
+const pageTitle = `${profile.name} — ${jobTitle}`;
+
+function summarizeBio(text: string, maxLen = 158): string {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (!clean) return `${profile.name} — ${profile.role}`;
+  if (clean.length <= maxLen) return clean;
+  const slice = clean.slice(0, maxLen - 1);
+  const sentenceEnd = slice.lastIndexOf(". ");
+  if (sentenceEnd >= Math.floor(maxLen * 0.55)) {
+    return slice.slice(0, sentenceEnd + 1);
+  }
+  const lastSpace = slice.lastIndexOf(" ");
+  return `${(lastSpace > 40 ? slice.slice(0, lastSpace) : slice).replace(/[.,;:\-—\s]+$/, "")}…`;
+}
+
+const metaDescription = summarizeBio(profile.bio);
+
+const sameAs = (contact || [])
+  .map((c: { href?: string }) => String(c.href || "").trim())
+  .filter((href: string) => /^https?:\/\//i.test(href));
+
+const knowsAbout = Array.from(
+  new Set(
+    (projects || [])
+      .flatMap((p: { stack?: string[] }) => (Array.isArray(p.stack) ? p.stack : []))
+      .map((s: string) => String(s || "").trim())
+      .filter(Boolean),
+  ),
+).slice(0, 16);
+
+const alumniOf = (education || [])
+  .map((edu: { title?: string }) => {
+    const parts = String(edu.title || "").split(",");
+    return (parts[1] || parts[0] || "").replace(/\([^)]*\)/g, "").trim();
+  })
+  .filter(Boolean)
+  .map((name: string) => ({
+    "@type": "EducationalOrganization",
+    name,
+  }));
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${pageUrl}#website`,
+      url: pageUrl,
+      name: profile.name,
+      description: metaDescription,
+      inLanguage: "en",
+      publisher: { "@id": `${pageUrl}#person` },
+    },
+    {
+      "@type": "ImageObject",
+      "@id": `${pageUrl}#ogimage`,
+      url: ogImageUrl,
+      contentUrl: ogImageUrl,
+      width: 1200,
+      height: 630,
+      caption: `${profile.name} — ${profile.role}`,
+    },
+    {
+      "@type": "ProfilePage",
+      "@id": `${pageUrl}#profilepage`,
+      url: pageUrl,
+      name: pageTitle,
+      description: metaDescription,
+      inLanguage: "en",
+      isPartOf: { "@id": `${pageUrl}#website` },
+      mainEntity: { "@id": `${pageUrl}#person` },
+      primaryImageOfPage: { "@id": `${pageUrl}#ogimage` },
+    },
+    {
+      "@type": "Person",
+      "@id": `${pageUrl}#person`,
+      name: profile.name,
+      url: pageUrl,
+      jobTitle,
+      description: profile.bio || metaDescription,
+      image: avatarImageUrl,
+      ...(profile.email ? { email: `mailto:${profile.email}` } : {}),
+      ...(sameAs.length ? { sameAs } : {}),
+      ...(alumniOf.length ? { alumniOf } : {}),
+      ...(knowsAbout.length ? { knowsAbout } : {}),
+    },
+  ],
+};
 ---
 
 <BaseLayout
-  title={`${profile.name} — Portfolio`}
-  description={`Minimalist single-page portfolio of ${profile.name} — ${profile.role}.`}
+  title={pageTitle}
+  description={metaDescription}
+  ogType="profile"
+  ogImage="og-card.jpg"
+  ogImageAlt={`${profile.name} — ${profile.role}`}
+  jsonLd={jsonLd}
 >
   <PortfolioBoard client:load baseUrl={import.meta.env.BASE_URL} />
 </BaseLayout>
