@@ -1,0 +1,26 @@
+{
+  "github": {
+    "title": "Ayysz — Overview",
+    "description": "Ammar Ayyis Azizan has 104 public repositories available. Follow their code on GitHub.",
+    "domain": "github.com/Ayysz",
+    "avatarSrc": "github-avatar.jpg",
+    "ogImageSrc": "og-github.jpg",
+    "username": "Ayysz",
+    "name": "Ammar Ayyis Azizan",
+    "publicRepos": 104,
+    "followers": 26,
+    "topLanguages": [
+      "Dart",
+      "JavaScript",
+      "PHP",
+      "Blade"
+    ]
+  },
+  "linkedin": {
+    "title": "Ammar Ayyis Azizan | LinkedIn",
+    "description": "Technical Project Manager · Bogor / Jakarta, ID. Project Manager and Technical Project Manager with 4+ years of hands-on roots in fullstack…",
+    "domain": "linkedin.com/in/ayysz",
+    "avatarSrc": "sheets-media/1PluS5vw7eR_HFLDh8Dh5inQWErpCury6.jpg",
+    "ogImageSrc": "og-card.jpg"
+  }
+}

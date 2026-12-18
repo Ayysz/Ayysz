@@ -170,6 +170,115 @@ a { color: inherit; text-decoration: none; }
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  /* WhatsApp / OG-style Contact Link Preview Card */
+  .hover-preview--link {
+    width: 316px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .link-preview__banner {
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    border-radius: 6px;
+    border: 1px solid var(--border-soft);
+    background: var(--media-bg);
+    overflow: hidden;
+  }
+
+  .link-preview__banner img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  .link-preview__card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--pill-bg);
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--ink);
+  }
+
+  .link-preview__card[data-kind="linkedin"] {
+    border-left-color: #0a66c2;
+  }
+
+  .link-preview__thumb {
+    width: 46px;
+    height: 46px;
+    border-radius: 6px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .link-preview__meta {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .link-preview__title {
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .link-preview__desc {
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--ink-body);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .link-preview__domain {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    line-height: 1.25;
+    color: var(--ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Keychain Email Icon Preview (no card frame, dangles from pointer) */
+  .hover-preview--email {
+    width: auto;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .email-keychain__svg {
+    width: 44px;
+    height: 42px;
+    display: block;
+    color: var(--ink);
+    transform-origin: 50% 5.5px;
+    filter: drop-shadow(0 6px 12px var(--shadow-float));
+    will-change: transform;
+  }
 }
 
 /* ============================================================

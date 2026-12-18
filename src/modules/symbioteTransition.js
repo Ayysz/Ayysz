@@ -444,7 +444,7 @@ function collectVisibleMediaHoles(vw, vh) {
   /** @type {Array<{ left: number, top: number, width: number, height: number, round: boolean }>} */
   const holes = [];
   const imgs = document.querySelectorAll(
-    ".cv-avatar img, .detail-media img, .gallery-thumb img, .hover-preview__media img"
+    ".cv-avatar img, .detail-media img, .gallery-thumb img, .hover-preview img"
   );
   for (let i = 0; i < imgs.length; i++) {
     const el = imgs[i];

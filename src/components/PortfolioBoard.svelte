@@ -2,6 +2,7 @@
   import { onMount, tick } from "svelte";
   import { gsap } from "gsap";
   import { BOARD_DATA } from "../data/portfolio.js";
+  import linkPreviewsData from "../data/linkPreviews.json";
   import { initPageTransition } from "../modules/pageTransition.js";
   import { createSymbioteTransition } from "../modules/symbioteTransition.js";
   import { clockState, initTheme, setClockMode, setTheme } from "../stores/clockMode.svelte.js";
@@ -31,8 +32,17 @@
   let previewSvg = $state("");
   let previewSrc = $state("");
   let previewIsLogo = $state(false);
+  /** @type {{ kind: "github" | "linkedin", title: string, description: string, domain: string, avatarSrc?: string, ogImageSrc?: string } | null} */
+  let previewLink = $state(null);
+  /** @type {{ address: string } | null} */
+  let previewEmail = $state(null);
+  let githubLiveFetched = false;
+  /** @type {{ title: string, description: string, domain: string, avatarSrc?: string, ogImageSrc?: string } | null} */
+  let liveGithubOverride = $state(null);
   /** @type {HTMLElement | undefined} */
   let previewEl = $state();
+  /** @type {SVGSVGElement | undefined} */
+  let emailCharmEl = $state();
 
   /** @type {HTMLCanvasElement | undefined} */
   let physicsCanvas;
@@ -54,6 +64,44 @@
   /** @type {((r: number) => void) | undefined} */
   let moveRot;
   let lastPointerX = 0;
+
+  // Damped spring pendulum state for the keychain email charm
+  let charmAngle = 0;
+  let charmVel = 0;
+  let charmTickerOn = false;
+
+  /** @param {number} _time @param {number} deltaTime */
+  function stepKeychainPendulum(_time, deltaTime) {
+    if (!previewVisible || !previewEmail || !emailCharmEl) {
+      stopKeychainPendulum();
+      return;
+    }
+    const dt = Math.min(32, deltaTime) / 16.6667;
+    // Spring restoring force + gentle air damping
+    const accel = -0.15 * charmAngle - 0.11 * charmVel;
+    charmVel += accel * dt;
+    charmAngle = gsap.utils.clamp(-34, 34, charmAngle + charmVel * dt);
+    gsap.set(emailCharmEl, { rotation: charmAngle });
+
+    if (Math.abs(charmAngle) < 0.05 && Math.abs(charmVel) < 0.05) {
+      charmAngle = 0;
+      charmVel = 0;
+      gsap.set(emailCharmEl, { rotation: 0 });
+      stopKeychainPendulum();
+    }
+  }
+
+  function wakeKeychainPendulum() {
+    if (charmTickerOn) return;
+    charmTickerOn = true;
+    gsap.ticker.add(stepKeychainPendulum);
+  }
+
+  function stopKeychainPendulum() {
+    if (!charmTickerOn) return;
+    charmTickerOn = false;
+    gsap.ticker.remove(stepKeychainPendulum);
+  }
 
   /** @param {string} rawUrl */
   function resolveAssetUrl(rawUrl) {
@@ -99,11 +147,40 @@
   /** @param {MouseEvent} e @param {boolean} immediate */
   function positionPreview(e, immediate = false) {
     if (!previewEl) return;
-    const w = previewIsLogo ? 210 : 260;
-    const h = previewIsLogo ? 140 : 166;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (previewEmail) {
+      const w = 44;
+      const h = 42;
+      const x = Math.min(window.innerWidth - w - 12, Math.max(12, e.clientX + 10));
+      const y = Math.min(window.innerHeight - h - 12, Math.max(12, e.clientY + 8));
+
+      if (immediate || reduced) {
+        gsap.set(previewEl, { x, y, rotation: 0 });
+        if (emailCharmEl) gsap.set(emailCharmEl, { rotation: immediate && !reduced ? -10 : 0 });
+        if (immediate && !reduced) {
+          charmAngle = -10;
+          charmVel = 2.6;
+          wakeKeychainPendulum();
+        }
+      } else {
+        const dx = gsap.utils.clamp(-45, 45, e.clientX - lastPointerX);
+        moveX?.(x);
+        moveY?.(y);
+        moveRot?.(0);
+        if (Math.abs(dx) > 0.2) {
+          charmVel = gsap.utils.clamp(-14, 14, charmVel + dx * 0.24);
+          wakeKeychainPendulum();
+        }
+      }
+      lastPointerX = e.clientX;
+      return;
+    }
+
+    const w = previewLink ? 316 : previewIsLogo ? 210 : 260;
+    const h = previewLink ? 242 : previewIsLogo ? 140 : 166;
     const x = Math.min(window.innerWidth - w - 16, Math.max(16, e.clientX + 22));
     const y = Math.min(window.innerHeight - h - 16, Math.max(16, e.clientY - h * 0.45));
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (immediate || reduced) {
       gsap.set(previewEl, { x, y, rotation: 0 });
@@ -121,6 +198,8 @@
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const proj = projectMap.get(projectId);
     if (!proj) return;
+    previewLink = null;
+    previewEmail = null;
     previewIsLogo = false;
     previewSrc = resolveAssetUrl(proj.previewSrc || proj.gallery?.[0]?.src || "");
     previewSvg = proj.diagramSvg || "";
@@ -133,10 +212,109 @@
   function handleEducationEnter(edu, e) {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     if (!edu.logoUrl && !edu.logoSvg) return;
+    previewLink = null;
+    previewEmail = null;
     previewIsLogo = true;
     previewSrc = resolveAssetUrl(edu.logoUrl || "");
     previewSvg = edu.logoSvg || "";
     previewCaption = `${edu.location} · ${edu.period}`;
+    positionPreview(e, !previewVisible);
+    previewVisible = true;
+  }
+
+  /** @param {{ label: string, value: string, href: string }} item @param {PointerEvent} e */
+  function handleContactEnter(item, e) {
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const href = String(item?.href || "");
+
+    if (/^mailto:/i.test(href)) {
+      const address = href.replace(/^mailto:/i, "").split("?")[0] || item.value;
+      const wasVisible = previewVisible;
+      previewLink = null;
+      previewEmail = { address };
+      previewIsLogo = false;
+      previewSrc = "";
+      previewSvg = "";
+      previewCaption = "";
+      positionPreview(e, !wasVisible);
+      previewVisible = true;
+      tick().then(() => {
+        if (previewVisible && previewEmail && emailCharmEl && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          charmAngle = -10;
+          charmVel = 2.8;
+          gsap.set(emailCharmEl, { rotation: charmAngle });
+          wakeKeychainPendulum();
+        }
+      });
+      return;
+    }
+
+    if (!/^https?:\/\//i.test(href)) return;
+
+    const isGithub = /github\.com\//i.test(href);
+    const isLinkedin = /linkedin\.com\//i.test(href);
+    if (!isGithub && !isLinkedin) return;
+
+    previewEmail = null;
+
+    if (isGithub) {
+      const gh = liveGithubOverride || linkPreviewsData.github;
+      previewLink = {
+        kind: "github",
+        title: gh.title,
+        description: gh.description,
+        domain: gh.domain,
+        avatarSrc: resolveAssetUrl(gh.avatarSrc || ""),
+        ogImageSrc: resolveAssetUrl(gh.ogImageSrc || ""),
+      };
+
+      if (!githubLiveFetched && gh.username) {
+        githubLiveFetched = true;
+        fetch(`https://api.github.com/users/${encodeURIComponent(gh.username)}`, {
+          headers: { Accept: "application/vnd.github+json" },
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((user) => {
+            if (!user || typeof user.public_repos !== "number") return;
+            const rawBio = String(user.bio || "").replace(/^[;.,\s]+$/, "").trim();
+            const displayName = String(user.name || gh.name || gh.username).trim();
+            const updated = {
+              title: `${user.login || gh.username} — Overview`,
+              description: rawBio
+                ? `${rawBio} · ${user.public_repos} public repositories on GitHub.`
+                : `${displayName} has ${user.public_repos} public repositories available. Follow their code on GitHub.`,
+              domain: `github.com/${user.login || gh.username}`,
+              avatarSrc: gh.avatarSrc || user.avatar_url || "",
+              ogImageSrc: gh.ogImageSrc || "",
+            };
+            liveGithubOverride = updated;
+            if (previewVisible && previewLink?.kind === "github") {
+              previewLink = {
+                kind: "github",
+                ...updated,
+                avatarSrc: resolveAssetUrl(updated.avatarSrc),
+                ogImageSrc: resolveAssetUrl(updated.ogImageSrc),
+              };
+            }
+          })
+          .catch(() => {});
+      }
+    } else {
+      const li = linkPreviewsData.linkedin;
+      previewLink = {
+        kind: "linkedin",
+        title: li.title,
+        description: li.description,
+        domain: li.domain,
+        avatarSrc: resolveAssetUrl(li.avatarSrc || profile.avatarUrl || ""),
+        ogImageSrc: resolveAssetUrl(li.ogImageSrc || ""),
+      };
+    }
+
+    previewIsLogo = false;
+    previewSrc = "";
+    previewSvg = "";
+    previewCaption = "";
     positionPreview(e, !previewVisible);
     previewVisible = true;
   }
@@ -149,6 +327,9 @@
   function hidePreview() {
     if (!previewVisible) return;
     previewVisible = false;
+    stopKeychainPendulum();
+    charmAngle = 0;
+    charmVel = 0;
     moveRot?.(0);
   }
 
@@ -220,6 +401,7 @@
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
+      stopKeychainPendulum();
       symbiote?.destroy();
       window.removeEventListener("popstate", checkQueryError);
       window.removeEventListener("keydown", onKeyDown);
@@ -233,11 +415,14 @@
 <!-- Floating hover preview image/logo card (desktop pointer-fine) -->
 <HoverPreview
   bind:previewEl
+  bind:emailCharmEl
   visible={previewVisible}
   caption={previewCaption}
   svg={previewSvg}
   src={previewSrc}
   isLogo={previewIsLogo}
+  linkPreview={previewLink}
+  emailPreview={previewEmail}
 />
 
 {#if queryErrorCode}
@@ -397,7 +582,13 @@
     <h2 id="sec-contact" class="cv-heading">Contact</h2>
     <div class="cv-rows cv-rows--tight">
       {#each contact as item}
-        <div class="cv-row">
+        <div
+          class="cv-row"
+          role="presentation"
+          onpointerenter={(e) => handleContactEnter(item, e)}
+          onpointermove={handleRowMove}
+          onpointerleave={hidePreview}
+        >
           <span class="cv-row__left">{item.label}</span>
           <div class="cv-row__right">
             <a
