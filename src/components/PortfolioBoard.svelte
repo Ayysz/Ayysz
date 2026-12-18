@@ -3,6 +3,7 @@
   import { gsap } from "gsap";
   import { BOARD_DATA } from "../data/portfolio.js";
   import { initPageTransition } from "../modules/pageTransition.js";
+  import { createSymbioteTransition } from "../modules/symbioteTransition.js";
   import { clockState, initTheme, setClockMode, setTheme } from "../stores/clockMode.svelte.js";
   import HoverPreview from "./HoverPreview.svelte";
   import DetailGallery from "./DetailGallery.svelte";
@@ -44,6 +45,8 @@
 
   /** @type {ReturnType<typeof initPageTransition> | undefined} */
   let transition;
+  /** @type {ReturnType<typeof createSymbioteTransition> | undefined} */
+  let symbiote;
   /** @type {((x: number) => void) | undefined} */
   let moveX;
   /** @type {((y: number) => void) | undefined} */
@@ -81,8 +84,16 @@
     window.print();
   }
 
-  function toggleTheme() {
-    setTheme(clockState.theme === "dark" ? "light" : "dark");
+  /** @param {MouseEvent} e */
+  function toggleTheme(e) {
+    const btn = /** @type {HTMLElement | null} */ (e?.currentTarget || null);
+    if (!symbiote) {
+      setTheme(clockState.theme === "dark" ? "light" : "dark");
+      return;
+    }
+    symbiote.toggle(btn, (isDark) => {
+      setTheme(isDark ? "dark" : "light", { instant: true });
+    });
   }
 
   /** @param {MouseEvent} e @param {boolean} immediate */
@@ -173,6 +184,8 @@
       moveRot = gsap.quickTo(previewEl, "rotation", { duration: 0.35, ease: "power3.out" });
     }
 
+    symbiote = createSymbioteTransition();
+
     if (homeView && detailView && physicsCanvas) {
       transition = initPageTransition({
         homeView,
@@ -207,6 +220,7 @@
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
+      symbiote?.destroy();
       window.removeEventListener("popstate", checkQueryError);
       window.removeEventListener("keydown", onKeyDown);
     };

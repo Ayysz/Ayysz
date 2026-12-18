@@ -7,6 +7,7 @@ export const clockState = $state({
   code: "404",
   /** @type {"light" | "dark"} */
   theme: "light",
+  themeInstant: false,
 });
 
 /**
@@ -18,8 +19,25 @@ export function setClockMode(mode, code = "404") {
   clockState.code = String(code);
 }
 
-/** @param {"light" | "dark"} nextTheme */
-export function setTheme(nextTheme) {
+/** @type {Set<(isDark: boolean, instant: boolean) => void>} */
+const themeListeners = new Set();
+
+/**
+ * Subscribe to synchronous theme changes (used by canvas backgrounds for atomic commits).
+ * @param {(isDark: boolean, instant: boolean) => void} fn
+ */
+export function onThemeChange(fn) {
+  themeListeners.add(fn);
+  return () => themeListeners.delete(fn);
+}
+
+/**
+ * @param {"light" | "dark"} nextTheme
+ * @param {{ instant?: boolean }} [opts]
+ */
+export function setTheme(nextTheme, opts = {}) {
+  const instant = Boolean(opts.instant);
+  clockState.themeInstant = instant;
   clockState.theme = nextTheme;
   if (typeof document !== "undefined") {
     document.documentElement.dataset.theme = nextTheme;
@@ -31,6 +49,8 @@ export function setTheme(nextTheme) {
   } catch {
     // ignore storage errors
   }
+  const isDark = nextTheme === "dark";
+  themeListeners.forEach((fn) => fn(isDark, instant));
 }
 
 export function initTheme() {

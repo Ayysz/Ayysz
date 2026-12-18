@@ -1,4 +1,8 @@
 ---
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
 import "../styles/tokens.css";
 import "../styles/board.css";
 import DotClockBg from "../components/DotClockBg.svelte";
@@ -95,12 +99,6 @@ const robotsContent = noindex
     <link rel="icon" type="image/gif" href={`${base}favicon-dots.gif`} />
     <link rel="alternate icon" type="image/x-icon" href={`${base}favicon-dots.ico`} />
     <link rel="apple-touch-icon" sizes="180x180" href={`${base}apple-touch-icon.png`} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"
-    />
 
     {!noindex && jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 

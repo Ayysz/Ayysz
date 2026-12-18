@@ -45,6 +45,7 @@ a { color: inherit; text-decoration: none; }
   height: 100%;
   z-index: 0;
   pointer-events: none;
+  contain: strict;
 }
 
 /* Fixed per-letter physics & bottom pile canvas */
@@ -55,6 +56,35 @@ a { color: inherit; text-decoration: none; }
   height: 100%;
   z-index: 25;
   pointer-events: none;
+  contain: strict;
+}
+
+/* Symbiote dark mode transition overlay canvases */
+.symbiote-wash,
+.symbiote-ink {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2147483647;
+  transform: translateZ(0);
+  will-change: transform;
+  contain: strict;
+}
+
+.symbiote-wash {
+  mix-blend-mode: difference;
+}
+
+:root.symbiote-switching .hover-preview {
+  backdrop-filter: none;
+}
+
+:root.theme-instant *,
+:root.theme-instant *::before,
+:root.theme-instant *::after {
+  transition: none !important;
 }
 
 /* ============================================================
@@ -705,6 +735,8 @@ a { color: inherit; text-decoration: none; }
 
   .dot-clock-bg,
   .char-physics-canvas,
+  .symbiote-wash,
+  .symbiote-ink,
   .hover-preview,
   .skip-link,
   .cv-header__pills [data-theme-toggle],
