@@ -34,15 +34,15 @@
   let previewIsLogo = $state(false);
   /** @type {{ kind: "github" | "linkedin", title: string, description: string, domain: string, avatarSrc?: string, ogImageSrc?: string } | null} */
   let previewLink = $state(null);
-  /** @type {{ address: string } | null} */
-  let previewEmail = $state(null);
+  /** @type {{ kind: "email" | "university" | "school" | "logo", src?: string } | null} */
+  let previewCharm = $state(null);
   let githubLiveFetched = false;
   /** @type {{ title: string, description: string, domain: string, avatarSrc?: string, ogImageSrc?: string } | null} */
   let liveGithubOverride = $state(null);
   /** @type {HTMLElement | undefined} */
   let previewEl = $state();
-  /** @type {SVGSVGElement | undefined} */
-  let emailCharmEl = $state();
+  /** @type {HTMLElement | SVGSVGElement | undefined} */
+  let charmEl = $state();
 
   /** @type {HTMLCanvasElement | undefined} */
   let physicsCanvas;
@@ -72,7 +72,7 @@
 
   /** @param {number} _time @param {number} deltaTime */
   function stepKeychainPendulum(_time, deltaTime) {
-    if (!previewVisible || !previewEmail || !emailCharmEl) {
+    if (!previewVisible || !previewCharm || !charmEl) {
       stopKeychainPendulum();
       return;
     }
@@ -81,12 +81,12 @@
     const accel = -0.15 * charmAngle - 0.11 * charmVel;
     charmVel += accel * dt;
     charmAngle = gsap.utils.clamp(-34, 34, charmAngle + charmVel * dt);
-    gsap.set(emailCharmEl, { rotation: charmAngle });
+    gsap.set(charmEl, { rotation: charmAngle });
 
     if (Math.abs(charmAngle) < 0.05 && Math.abs(charmVel) < 0.05) {
       charmAngle = 0;
       charmVel = 0;
-      gsap.set(emailCharmEl, { rotation: 0 });
+      gsap.set(charmEl, { rotation: 0 });
       stopKeychainPendulum();
     }
   }
@@ -149,15 +149,15 @@
     if (!previewEl) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    if (previewEmail) {
+    if (previewCharm) {
       const w = 44;
-      const h = 42;
+      const h = 44;
       const x = Math.min(window.innerWidth - w - 12, Math.max(12, e.clientX + 10));
       const y = Math.min(window.innerHeight - h - 12, Math.max(12, e.clientY + 8));
 
       if (immediate || reduced) {
         gsap.set(previewEl, { x, y, rotation: 0 });
-        if (emailCharmEl) gsap.set(emailCharmEl, { rotation: immediate && !reduced ? -10 : 0 });
+        if (charmEl) gsap.set(charmEl, { rotation: immediate && !reduced ? -10 : 0 });
         if (immediate && !reduced) {
           charmAngle = -10;
           charmVel = 2.6;
@@ -193,13 +193,24 @@
     lastPointerX = e.clientX;
   }
 
+  function triggerCharmEntrance() {
+    tick().then(() => {
+      if (previewVisible && previewCharm && charmEl && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        charmAngle = -10;
+        charmVel = 2.8;
+        gsap.set(charmEl, { rotation: charmAngle });
+        wakeKeychainPendulum();
+      }
+    });
+  }
+
   /** @param {string} projectId @param {PointerEvent} e */
   function handleRowEnter(projectId, e) {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const proj = projectMap.get(projectId);
     if (!proj) return;
     previewLink = null;
-    previewEmail = null;
+    previewCharm = null;
     previewIsLogo = false;
     previewSrc = resolveAssetUrl(proj.previewSrc || proj.gallery?.[0]?.src || "");
     previewSvg = proj.diagramSvg || "";
@@ -208,18 +219,31 @@
     previewVisible = true;
   }
 
-  /** @param {{ period: string, title: string, location: string, logoUrl?: string, logoSvg?: string }} edu @param {PointerEvent} e */
+  /** @param {string | undefined} title */
+  function resolveEduLogoPath(title) {
+    const t = String(title || "");
+    if (/pamulang|unpam/i.test(t)) return "edu-logos/unpam.png";
+    if (/cibinong|smk\s*n(?:egeri)?\s*1/i.test(t)) return "edu-logos/smkn1-cibinong.png";
+    return "";
+  }
+
+  /** @param {{ period: string, title: string, location: string, logoUrl?: string }} edu @param {PointerEvent} e */
   function handleEducationEnter(edu, e) {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    if (!edu.logoUrl && !edu.logoSvg) return;
+    const wasVisible = previewVisible;
+    const logo = resolveAssetUrl(edu.logoUrl || resolveEduLogoPath(edu.title));
+    const isUniversity = /universit|b\.sc|bachelor|college|institut|degree|sarjana/i.test(edu.title || "");
     previewLink = null;
-    previewEmail = null;
-    previewIsLogo = true;
-    previewSrc = resolveAssetUrl(edu.logoUrl || "");
-    previewSvg = edu.logoSvg || "";
-    previewCaption = `${edu.location} · ${edu.period}`;
-    positionPreview(e, !previewVisible);
+    previewCharm = logo
+      ? { kind: "logo", src: logo }
+      : { kind: isUniversity ? "university" : "school" };
+    previewIsLogo = false;
+    previewSrc = "";
+    previewSvg = "";
+    previewCaption = "";
+    positionPreview(e, !wasVisible);
     previewVisible = true;
+    triggerCharmEntrance();
   }
 
   /** @param {{ label: string, value: string, href: string }} item @param {PointerEvent} e */
@@ -228,24 +252,16 @@
     const href = String(item?.href || "");
 
     if (/^mailto:/i.test(href)) {
-      const address = href.replace(/^mailto:/i, "").split("?")[0] || item.value;
       const wasVisible = previewVisible;
       previewLink = null;
-      previewEmail = { address };
+      previewCharm = { kind: "email" };
       previewIsLogo = false;
       previewSrc = "";
       previewSvg = "";
       previewCaption = "";
       positionPreview(e, !wasVisible);
       previewVisible = true;
-      tick().then(() => {
-        if (previewVisible && previewEmail && emailCharmEl && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          charmAngle = -10;
-          charmVel = 2.8;
-          gsap.set(emailCharmEl, { rotation: charmAngle });
-          wakeKeychainPendulum();
-        }
-      });
+      triggerCharmEntrance();
       return;
     }
 
@@ -255,7 +271,7 @@
     const isLinkedin = /linkedin\.com\//i.test(href);
     if (!isGithub && !isLinkedin) return;
 
-    previewEmail = null;
+    previewCharm = null;
 
     if (isGithub) {
       const gh = liveGithubOverride || linkPreviewsData.github;
@@ -415,14 +431,14 @@
 <!-- Floating hover preview image/logo card (desktop pointer-fine) -->
 <HoverPreview
   bind:previewEl
-  bind:emailCharmEl
+  bind:charmEl
   visible={previewVisible}
   caption={previewCaption}
   svg={previewSvg}
   src={previewSrc}
   isLogo={previewIsLogo}
   linkPreview={previewLink}
-  emailPreview={previewEmail}
+  charmPreview={previewCharm}
 />
 
 {#if queryErrorCode}
@@ -560,16 +576,18 @@
       <h2 id="sec-edu" class="cv-heading">Education</h2>
       <div class="cv-rows">
         {#each education as edu}
-          <div
-            class="cv-row"
-            role="presentation"
-            onpointerenter={(e) => handleEducationEnter(edu, e)}
-            onpointermove={handleRowMove}
-            onpointerleave={hidePreview}
-          >
+          <div class="cv-row">
             <span class="cv-row__left">{edu.period}</span>
             <div class="cv-row__right">
-              <p class="cv-entry-link" style="cursor: default;">{edu.title}</p>
+              <p
+                class="cv-entry-link"
+                style="cursor: default;"
+                onpointerenter={(e) => handleEducationEnter(edu, e)}
+                onpointermove={handleRowMove}
+                onpointerleave={hidePreview}
+              >
+                {edu.title}
+              </p>
               <p class="cv-entry-sub">{edu.location}</p>
             </div>
           </div>
@@ -582,13 +600,7 @@
     <h2 id="sec-contact" class="cv-heading">Contact</h2>
     <div class="cv-rows cv-rows--tight">
       {#each contact as item}
-        <div
-          class="cv-row"
-          role="presentation"
-          onpointerenter={(e) => handleContactEnter(item, e)}
-          onpointermove={handleRowMove}
-          onpointerleave={hidePreview}
-        >
+        <div class="cv-row">
           <span class="cv-row__left">{item.label}</span>
           <div class="cv-row__right">
             <a
@@ -596,6 +608,9 @@
               href={item.href}
               target={item.href.startsWith("mailto:") ? undefined : "_blank"}
               rel={item.href.startsWith("mailto:") ? undefined : "noopener noreferrer"}
+              onpointerenter={(e) => handleContactEnter(item, e)}
+              onpointermove={handleRowMove}
+              onpointerleave={hidePreview}
             >
               <span>{item.value}</span>
               <span class="cv-arrow" aria-hidden="true">↗</span>

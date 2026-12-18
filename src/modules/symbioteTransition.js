@@ -310,7 +310,7 @@ function createSymbioteField(ox, oy, w, h, isMobile) {
    * @param {boolean} isRetracting
    */
   function drawTendrils(inkCtx, boundaryPath, p, tSec, isRetracting) {
-    const envelope = smoothstep(p * 4.2) * smoothstep((1 - p) * 4.4);
+    const envelope = smoothstep((p - 0.03) * 5.2) * smoothstep((1 - p) * 4.4);
     if (envelope <= 0.005) return;
 
     const baseR = (far + 24) * (0.62 * p + 0.38 * smoothstep(p));
@@ -586,12 +586,17 @@ export function createSymbioteTransition() {
     document.body.appendChild(washCanvas);
     document.body.appendChild(inkCanvas);
 
+    const startScrollY = window.scrollY;
     const onAbort = () => teardown(true);
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startScrollY) > 24) teardown(true);
+    };
     const onVisibility = () => {
       if (document.hidden) teardown(true);
     };
 
     window.addEventListener("resize", onAbort, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pagehide", onAbort, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
 
@@ -615,6 +620,7 @@ export function createSymbioteTransition() {
       commitTheme,
       cleanupListeners: () => {
         window.removeEventListener("resize", onAbort);
+        window.removeEventListener("scroll", onScroll);
         window.removeEventListener("pagehide", onAbort);
         document.removeEventListener("visibilitychange", onVisibility);
       },
@@ -626,7 +632,7 @@ export function createSymbioteTransition() {
     /** @param {number} now */
     function step(now) {
       if (!active) return;
-      const dt = Math.min(48, Math.max(0, now - active.lastTime));
+      const dt = Math.max(0, now - active.lastTime);
       active.lastTime = now;
 
       const goalT = active.targetDark ? 1 : 0;

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1 --port 4173",
     "sync": "node scripts/sync-sheets.mjs",
+    "edu:logos": "python scripts/generate-edu-logos.py",
     "seo:assets": "node scripts/generate-seo-assets.mjs",
     "review:quarterly": "node scripts/quarterly-review.mjs",
     "build": "node scripts/sync-sheets.mjs && node scripts/generate-seo-assets.mjs && astro build",

@@ -259,8 +259,8 @@ a { color: inherit; text-decoration: none; }
     text-overflow: ellipsis;
   }
 
-  /* Keychain Email Icon Preview (no card frame, dangles from pointer) */
-  .hover-preview--email {
+  /* Keychain Icon Preview (Email & Education — no card frame, dangles from pointer) */
+  .hover-preview--charm {
     width: auto;
     padding: 0;
     border: none;
@@ -270,14 +270,48 @@ a { color: inherit; text-decoration: none; }
     box-shadow: none;
   }
 
-  .email-keychain__svg {
-    width: 44px;
-    height: 42px;
+  .charm-keychain {
     display: block;
     color: var(--ink);
     transform-origin: 50% 5.5px;
     filter: drop-shadow(0 6px 12px var(--shadow-float));
     will-change: transform;
+  }
+
+  .charm-keychain--svg {
+    width: 44px;
+    height: 44px;
+  }
+
+  .charm-keychain--logo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 52px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .charm-keychain__ring {
+    width: 18px;
+    height: 11px;
+    display: block;
+    color: var(--ink);
+    margin-bottom: -2px;
+  }
+
+  .charm-keychain__img {
+    width: 48px;
+    height: 48px;
+    display: block;
+    object-fit: contain;
+    transition: filter var(--dur-theme) var(--ease-out);
+  }
+
+  :root[data-theme="dark"] .charm-keychain__img {
+    filter: brightness(0.95) contrast(1.04);
   }
 }
 
