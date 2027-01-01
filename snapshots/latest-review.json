@@ -1,0 +1,190 @@
+{
+  "profile": {
+    "name": "Ammar Ayyis Azizan",
+    "role": "Technical Project Manager · Bogor / Jakarta, ID",
+    "domain": "ayysz.my.id",
+    "email": "contact@ayysz.my.id",
+    "avatarUrl": "sheets-media/1PluS5vw7eR_HFLDh8Dh5inQWErpCury6.jpg",
+    "cvUrl": "https://drive.google.com/uc?export=download&id=1b1_R7BbXzIqY7-yGhkwHVQvMZAUYevxI",
+    "bio": "Project Manager and Technical Project Manager with 4+ years of hands-on roots in fullstack engineering, backend architecture, and L2 production support. I turn complex product and client goals into predictable, on-time deliveries across multi-squad engineering teams."
+  },
+  "experience": [
+    {
+      "period": "Sep 2025 — Now",
+      "title": "Project Manager & Platform Delivery Lead at PT Solu Filantropi Teknologi",
+      "location": "Jakarta, ID",
+      "projectId": "solu-platform-modernization"
+    },
+    {
+      "period": "Sep 2026 — Dec 2026",
+      "title": "Solo Fullstack & Ops Engineer (Freelance)",
+      "location": "Bogor, ID · Remote",
+      "projectId": "anti-tamper-exam-platform"
+    },
+    {
+      "period": "Feb 2025 — Aug 2025",
+      "title": "Solution Architect at PT Solu Filantropi Teknologi",
+      "location": "Jakarta, ID",
+      "projectId": "ifp-flutter-ecosystem"
+    },
+    {
+      "period": "Feb 2023 — Feb 2025",
+      "title": "Fullstack Developer & L2 Support at PT Solu Filantropi Teknologi",
+      "location": "Jakarta, ID",
+      "projectId": "enterprise-gov-b2b-systems"
+    },
+    {
+      "period": "Jul 2022 — Sep 2022",
+      "title": "Backend Developer Intern at PT Solu Filantropi Teknologi",
+      "location": "Jakarta, ID",
+      "projectId": "coop-core-api"
+    }
+  ],
+  "projects": [
+    {
+      "id": "solu-platform-modernization",
+      "year": "2026",
+      "index": "2025 — 2026 · Delivery & Modernization",
+      "title": "Multi-Engine Platform Rebranding, H5P LMS & 75+ Apps Delivery",
+      "summary": "Orchestrated 75+ educational app deliveries at 0% deployment failure while leading 2026 product rebranding, H5P LMS integration, and L2 production support.",
+      "problem": "Legacy educational apps spanned fragmented codebases and hard-coded content rules, slowing client demos, updates, and multi-engine web compatibility.",
+      "architecture": "Unified product rebranding pipeline supporting GDevelop, Defold, Cocos Creator, and Unity HTML5 Canvas builds, paired with PHP H5P LMS modules, data-driven content logic, and Electron/Cordova release gates.",
+      "outcome": "Delivered 75+ applications across a 25-member team with 0% deployment failures, shipped H5P LMS client pitching demos, and resolved L2 client escalations within agreed turnaround targets.",
+      "stack": [
+        "PHP",
+        "H5P",
+        "Electron",
+        "Apache Cordova",
+        "GDevelop",
+        "Defold",
+        "Cocos Creator",
+        "Unity HTML5"
+      ],
+      "previewSrc": ""
+    },
+    {
+      "id": "anti-tamper-exam-platform",
+      "year": "2026",
+      "index": "2026 · Production System & Observability",
+      "title": "Anti-Tamper Online Examination Platform (1,000+ Students)",
+      "summary": "Solo-engineered high-concurrency exam system in Go, Svelte, Astro, PostgreSQL, and Redis with Netdata live server observability.",
+      "problem": "Schools needed an affordable, cheat-resistant online exam platform capable of handling simultaneous student logins without server spikes or session tampering.",
+      "architecture": "High-throughput Go backend with Redis session/state caching, PostgreSQL persistence, Svelte + Astro frontend, anti-tamper browser guards, and real-time Netdata resource monitoring.",
+      "outcome": "Serving 1,000+ active students reliably in production with L2 monitoring and rapid error resolution, architected to scale toward 5,000+ target students.",
+      "stack": [
+        "Go",
+        "Svelte",
+        "Astro",
+        "PostgreSQL",
+        "Redis",
+        "Netdata",
+        "Linux"
+      ],
+      "previewSrc": ""
+    },
+    {
+      "id": "ggj-jakarta-2026",
+      "year": "2026",
+      "index": "2026 · Award · Global Game Jam Jakarta",
+      "title": "Global Game Jam Jakarta 2026 — Best Execution Game",
+      "summary": "Awarded Best Execution Game (Team Category) at Global Game Jam Jakarta 2026 for shipping a polished, playable build under strict 48-hour constraints.",
+      "problem": "Deliver a cohesive, bug-free, and responsive game experience from scratch within a 48-hour hackathon window across art, design, and engineering.",
+      "architecture": "Rapid modular gameplay loop, tight scope prioritization, and continuous build integration/playtesting to eliminate critical runtime defects before judging.",
+      "outcome": "Won Best Execution Game nomination at Global Game Jam Jakarta 2026—demonstrating calm execution, cross-discipline coordination, and production polish under pressure.",
+      "stack": [
+        "3D Game Engine",
+        "Unity",
+        "Gameplay Architecture",
+        "Rapid Prototyping",
+        "Team Execution"
+      ],
+      "previewSrc": ""
+    },
+    {
+      "id": "ifp-flutter-ecosystem",
+      "year": "2025",
+      "index": "2025 · Architecture & Security",
+      "title": "High-Concurrency Flutter Backend & IFP Device Security",
+      "summary": "Scalable RESTful APIs for 25 Flutter apps, backend-enforced Smart Interactive Flat Panel (IFP) security, and IoT Education workflows.",
+      "problem": "Managing 25 concurrent educational Flutter apps and securing institutional Smart IFP hardware against unauthorized app installations required centralized control.",
+      "architecture": "Optimized RESTful API gateway with backend-driven installation enforcement, standardized multi-engine R&D guidelines, and Agile Git/GitHub review workflows.",
+      "outcome": "Supported high-concurrency usage across 25 Flutter apps, locked down IFP device integrity, and accelerated IoT Education integration.",
+      "stack": [
+        "RESTful API",
+        "Flutter Backend",
+        "IoT Integration",
+        "Linux",
+        "Git/GitHub"
+      ],
+      "previewSrc": ""
+    },
+    {
+      "id": "enterprise-gov-b2b-systems",
+      "year": "2024",
+      "index": "2023 — 2025 · Fullstack Dev & L2 Support · Gov & B2B",
+      "title": "Gov & B2B Platforms: Polri Analytics, Hajj Ledger, VMS & OSS API",
+      "summary": "Fullstack development and L2 production support across Polri analytics (-30–40% export time), Go B2B Hajj logistics, MQTT AI Face VMS, and National OSS API integration.",
+      "problem": "Government and enterprise clients faced slow Polri analytical exports, fragmented B2B flows, legacy PHP bottlenecks, and urgent production incidents requiring rapid L2 root-cause resolution.",
+      "architecture": "Owned fullstack feature delivery (Laravel Filament CMS/HRIS migrations, Golang Echo + PostgreSQL B2B services, National OSS API bridge, MQTT AI Face VMS sync) alongside L2 production debugging and SQL query optimization.",
+      "outcome": "Cut Polri dashboard export latency by 30–40%, preserved 100% data integrity across legacy PHP-to-Filament migrations, and resolved live Gov/B2B L2 support escalations with stable production uptime.",
+      "stack": [
+        "Golang (Echo)",
+        "Laravel",
+        "Filament",
+        "PostgreSQL",
+        "MySQL",
+        "MQTT",
+        "L2 Support"
+      ],
+      "previewSrc": ""
+    },
+    {
+      "id": "coop-core-api",
+      "year": "2022",
+      "index": "2022 · Core Backend Foundation",
+      "title": "Financial Cooperative Core RESTful API",
+      "summary": "Core RESTful API service and relational schema migrations for a financial cooperative platform.",
+      "problem": "Needed a clean, maintainable backend API and structured relational database migrations for core cooperative financial workflows.",
+      "architecture": "Node.js + Express.js RESTful API endpoints backed by Sequelize ORM migrations and MySQL schema governance.",
+      "outcome": "Delivered core API endpoints and reliable schema migrations during SMKN 1 Cibinong internship, launching a 4+ year progression at PT Solu Filantropi Teknologi.",
+      "stack": [
+        "Node.js",
+        "Express.js",
+        "Sequelize ORM",
+        "MySQL"
+      ],
+      "previewSrc": ""
+    }
+  ],
+  "education": [
+    {
+      "period": "2025 — 2029",
+      "title": "B.Sc. in Information Systems, Universitas Pamulang (GPA 3.70)",
+      "location": "Pamulang, ID",
+      "logoUrl": "sheets-media/13vjBYXE9BIPDwDvwoPUSh3tbTeBen3V_.png"
+    },
+    {
+      "period": "2020 — 2022",
+      "title": "Software Engineering (RPL), SMKN 1 Cibinong (Avg. 90)",
+      "location": "Bogor, ID",
+      "logoUrl": "sheets-media/1LAe_ttGsZUcvzTj9H1xIRZC-8XWP5ULs.png"
+    }
+  ],
+  "contact": [
+    {
+      "label": "LinkedIn",
+      "value": "in/ayysz",
+      "href": "https://linkedin.com/in/ayysz"
+    },
+    {
+      "label": "GitHub",
+      "value": "@Ayysz",
+      "href": "https://github.com/Ayysz"
+    },
+    {
+      "label": "Email",
+      "value": "contact@ayysz.my.id",
+      "href": "mailto:contact@ayysz.my.id"
+    }
+  ]
+}
